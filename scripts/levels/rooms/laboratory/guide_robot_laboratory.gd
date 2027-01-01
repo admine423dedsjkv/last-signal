@@ -156,6 +156,11 @@ var _line_index := 0
 var _chars_shown := 0.0
 var _opened_msec := 0
 var _bob_time := 0.0
+## 8-way travel sector + diagonal lean (director rule 2026-01-01:
+## every character moves in 8 directions; single hover texture, so
+## diagonals read via flip + lean toward the travel direction).
+var move_sector: String = "down"
+var _lean := 0.0
 var _highlighted := false
 
 @onready var sprite: Sprite2D = $Sprite2D
@@ -211,6 +216,7 @@ func _physics_process(_delta: float) -> void:
 	if _following:
 		var speed := clampf((dist - FOLLOW_STOP) * 2.2, 55.0, FOLLOW_MAX_SPEED)
 		velocity = delta.normalized() * speed
+		move_sector = sector8(velocity)
 		sprite.flip_h = delta.x < 0.0
 	else:
 		velocity = velocity.move_toward(Vector2.ZERO, 600.0 * _delta)
@@ -219,6 +225,11 @@ func _physics_process(_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_bob_time += delta
+	var target_lean := 0.0
+	if velocity.length() > 10.0 and "_" in move_sector:
+		target_lean = signf(velocity.x) * 0.09
+	_lean = lerpf(_lean, target_lean, minf(delta * 8.0, 1.0))
+	sprite.rotation = _lean
 	sprite.position.y = -6.0 + sin(_bob_time * 2.2) * 2.5
 	bang_label.position.y = -44.0 + sin(_bob_time * 3.0) * 2.0
 	queue_redraw()
@@ -875,3 +886,15 @@ func _build_dialogue_ui() -> void:
 	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close_button.pressed.connect(_close)
 	row.add_child(close_button)
+
+## 8-way travel sector name for a heading vector (director rule
+## 2026-01-01: every character moves in 8 directions). Pure helper.
+static func sector8(v: Vector2) -> String:
+	if v.length() < 0.001:
+		return "down"
+	var names := ["right", "down_right", "down", "down_left",
+		"left", "up_left", "up", "up_right"]
+	var idx := int(round(v.angle() / (PI / 4.0))) % 8
+	if idx < 0:
+		idx += 8
+	return names[idx]

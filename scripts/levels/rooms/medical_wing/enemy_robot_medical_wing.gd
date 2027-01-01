@@ -352,7 +352,11 @@ func _update_animation(delta: float) -> void:
 			_ghost_timer = 0.035
 			_spawn_ghost()
 	else:
-		_sprite.rotation = lerpf(_sprite.rotation, 0.0, minf(delta * 14.0, 1.0))
+		# Diagonal travel lean so 8 directions read distinctly.
+		var target_lean := signf(velocity.x) * 0.07 \
+			if moving and "_" in move_sector else 0.0
+		_sprite.rotation = lerpf(_sprite.rotation, target_lean,
+			minf(delta * 10.0, 1.0))
 		var breath := sin(_time * 2.0) * (0.0 if moving else 0.012)
 		var squash := _flinch * 0.16
 		_sprite.scale = Vector2(BASE_SCALE * (1.0 + squash - breath),

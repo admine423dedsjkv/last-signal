@@ -51,6 +51,9 @@ var _telegraph_total: float = float(VariantData.VARIANT["telegraph_time"])
 var _flash: float = 0.0
 var _time: float = 0.0
 var _anim_dir: String = "down"
+## 8-way travel sector (director rule 2026-01-01).
+var move_sector: String = "down"
+var _lean: float = 0.0
 var _dead: bool = false
 var _rng := RandomNumberGenerator.new()
 
@@ -459,6 +462,12 @@ func _add_anim(frames: SpriteFrames, anim_name: String, row: int,
 func _update_animation(_delta: float) -> void:
 	var moving := velocity.length() > 18.0
 	if moving:
+		move_sector = sector8(velocity)
+	var target_lean := signf(velocity.x) * 0.07 \
+		if moving and "_" in move_sector else 0.0
+	_lean = lerpf(_lean, target_lean, minf(_delta * 10.0, 1.0))
+	_sprite.rotation = _lean
+	if moving:
 		if absf(velocity.x) >= absf(velocity.y):
 			_anim_dir = "right" if velocity.x > 0.0 else "left"
 		else:
@@ -489,3 +498,15 @@ func current_animation() -> String:
 func _play_sound(sound_name: String) -> void:
 	if combat != null and combat.has_method("play_combat_sound"):
 		combat.play_combat_sound(sound_name)
+
+## 8-way travel sector name for a heading vector (director rule
+## 2026-01-01: every character moves in 8 directions). Pure helper.
+static func sector8(v: Vector2) -> String:
+	if v.length() < 0.001:
+		return "down"
+	var names := ["right", "down_right", "down", "down_left",
+		"left", "up_left", "up", "up_right"]
+	var idx := int(round(v.angle() / (PI / 4.0))) % 8
+	if idx < 0:
+		idx += 8
+	return names[idx]

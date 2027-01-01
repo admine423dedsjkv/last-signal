@@ -32,6 +32,7 @@ SUITES=(
 	test_guide_rooms
 	test_combat
 	test_anim_multidir
+	test_eight_direction
 	test_sprites
 	test_central_corridor_props
 	test_central_corridor_patrol
