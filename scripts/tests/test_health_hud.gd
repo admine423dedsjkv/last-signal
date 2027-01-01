@@ -34,6 +34,10 @@ func _suite_colour_thresholds() -> void:
 	t.truthy(red.r > 0.9 and red.g < 0.45, "low health is red")
 	t.eq(HEALTH.color_for_fraction(0.56), green, "above 55% stays green")
 	t.eq(HEALTH.color_for_fraction(0.3), red, "30% is already red (low)")
+	# Sci-fi vital-signs status readout (Telegram 1573 redesign).
+	t.eq(HEALTH.status_for_fraction(1.0), "پایدار", "full health status stable")
+	t.eq(HEALTH.status_for_fraction(0.45), "هشدار", "mid health status warning")
+	t.eq(HEALTH.status_for_fraction(0.2), "بحرانی", "low health status critical")
 
 
 func _suite_persian_digits() -> void:
