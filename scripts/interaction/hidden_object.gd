@@ -9,7 +9,7 @@ extends "res://scripts/interaction/pickup.gd"
 
 signal revealed(obj: Node2D)
 
-@export var message: String = "Radar revealed a hidden cache!"
+@export var message: String = "رادار یک مخفیگاه پیدا کرد!"
 
 var is_revealed: bool = false
 

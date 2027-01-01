@@ -11,7 +11,7 @@ extends Node2D
 signal interacted(console: Node2D)
 
 @export var interact_label: String = "استفاده از کنسول"
-@export var message: String = "Console online. Station K-17 systems: offline."
+@export var message: String = "کنسول روشن است. سامانه‌های ایستگاه K-17 خاموش‌اند."
 @export var sprite_texture: Texture2D
 ## Phase 8: when true, the level handles this console as the emergency
 ## transmitter instead of showing its message.

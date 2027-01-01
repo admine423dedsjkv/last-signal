@@ -36,23 +36,23 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "مأموریت کامل شد"
 horizontal_alignment = 1
-text_direction = 3
+text_direction = 2
 
 [node name="SubtitleLabel" type="Label" parent="Panel"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "سیگنال اضطراری در راه است. ایستگاه K-17 پیدا خواهد شد."
 horizontal_alignment = 1
-text_direction = 3
+text_direction = 2
 
 [node name="AgainButton" type="Button" parent="Panel"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "بازی دوباره"
-text_direction = 3
+text_direction = 2
 
 [node name="MenuButton" type="Button" parent="Panel"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "منوی اصلی"
-text_direction = 3
+text_direction = 2

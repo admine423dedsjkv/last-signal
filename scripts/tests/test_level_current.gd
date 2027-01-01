@@ -45,7 +45,8 @@ const ROOMS := [
 	{"key": "medical_wing", "area": "بخش پزشکی", "hud": true, "inter": 4},
 	{"key": "command_center", "area": "کنترل مرکزی", "hud": false, "inter": 3},
 	{"key": "communications", "area": "محوطه‌ی مخابرات", "hud": false, "inter": 3},
-	{"key": "engine_room", "area": "نیروگاه", "hud": false, "inter": 2},
+	# engine_room: 2 consoles + guide robot body + 3 robot-part pickups.
+	{"key": "engine_room", "area": "نیروگاه", "hud": false, "inter": 6},
 	{"key": "pilot_cabin", "area": "کابین خلبان", "hud": false, "inter": 2},
 ]
 

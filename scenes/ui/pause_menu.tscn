@@ -37,31 +37,31 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "مکث"
 horizontal_alignment = 1
-text_direction = 3
+text_direction = 2
 
 [node name="ResumeButton" type="Button" parent="Panel"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "ادامه"
-text_direction = 3
+text_direction = 2
 
 [node name="RestartButton" type="Button" parent="Panel"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "شروع دوباره"
-text_direction = 3
+text_direction = 2
 
 [node name="HelpButton" type="Button" parent="Panel"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "راهنما"
-text_direction = 3
+text_direction = 2
 
 [node name="MenuButton" type="Button" parent="Panel"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "منوی اصلی"
-text_direction = 3
+text_direction = 2
 
 [node name="HelpScreen" parent="." instance=ExtResource("2_help")]
 visible = false
