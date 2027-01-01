@@ -66,6 +66,7 @@ func open(p_mode: String, p_state: Dictionary) -> void:
 		p_state["fail_hint"] = ""
 	elif p_mode == "valve":
 		p_state["error"] = ""
+	add_to_group("modal_panel")  # Esc closes the panel, not pause
 	visible = true
 	mouse_filter = MOUSE_FILTER_IGNORE
 	queue_redraw()

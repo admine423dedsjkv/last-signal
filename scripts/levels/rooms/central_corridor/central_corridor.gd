@@ -18,6 +18,7 @@ extends Node2D
 const MapData := preload("res://scripts/levels/rooms/central_corridor/ship_map_data_central_corridor.gd")
 const PropsData := preload("res://scripts/levels/rooms/central_corridor/corridor_props_data_central_corridor.gd")
 const CONSOLE_SCRIPT: Script = preload("res://scripts/levels/rooms/central_corridor/corridor_console_central_corridor.gd")
+const COMBAT_SCRIPT: Script = preload("res://scripts/levels/rooms/central_corridor/combat_system_central_corridor.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/levels/rooms/central_corridor/door_central_corridor.tscn")
 const FX_RING_SCENE: PackedScene = preload("res://scenes/levels/rooms/central_corridor/fx_ring_central_corridor.tscn")
 const MAP_SCALE := 3.0
@@ -43,8 +44,21 @@ func _ready() -> void:
 	# (dual sync).
 	_build_floor()
 	_build_props()
+	_build_patrol()
 	if standalone:
 		_build_doors()
+
+
+## Corridor patrol robot «گشت‌زن» (combat sprint): built
+## unconditionally like the floor/props, so the same combat node
+## (and its robot child) is reparented into the assembled level_01
+## and exists in standalone play (dual sync). The robot clamps its
+## own movement to this room's floor, so it can never follow the
+## player through a door into another room.
+func _build_patrol() -> void:
+	var combat: Node2D = COMBAT_SCRIPT.new()
+	combat.name = "CorridorCombatSystem"
+	add_child(combat)
 
 
 func spawn_world() -> Vector2:

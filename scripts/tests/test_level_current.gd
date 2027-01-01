@@ -125,7 +125,7 @@ func _suite_player_scene_contract() -> void:
 ## test_environment_props_exist / test_medical_floor_uses_medical_atlas
 ## / test_medical_props_exist.
 func _suite_shipped_level() -> void:
-	t.begin("shipped level (main.tscn -> level_01.tscn)")
+	t.begin("shipped level (main.tscn -> level_01_reassembled.tscn)")
 	await _purge()
 
 	var main: Node = load(MAIN_PATH).instantiate()
@@ -133,14 +133,14 @@ func _suite_shipped_level() -> void:
 	await frames(2)
 	var level: Node2D = main.get_node_or_null("Level01")
 	t.truthy(level != null, "main.tscn carries the Level01 node")
-	t.eq(level.get_script().resource_path, "res://scripts/levels/level_01.gd", "Level01 runs level_01.gd")
+	t.eq(level.get_script().resource_path, "res://scripts/levels/level_01_reassembled.gd", "Level01 runs the reassembled room level")
 	t.truthy(level.get_node_or_null("Player") != null, "level has the Player")
 	t.truthy(main.get_node_or_null("HUD") != null, "main.tscn carries the HUD")
 	t.truthy(main.get_node_or_null("WinScreen") != null, "main.tscn carries the WinScreen")
 	t.truthy(main.get_node_or_null("PauseMenu") != null, "main.tscn carries the PauseMenu")
 
 	# Contents the Orion level builds (measured node names).
-	for node_name in ["ShipMap", "ShipWalls", "MedbayClinic", "LabBlock", "GuideRobot", "CombatSystem", "MedbayMissions", "LabPuzzles", "Mission"]:
+	for node_name in ["ShipMap", "ShipWalls", "MedbayFloor", "LabBlock", "GuideRobot", "CorridorCombatSystem", "MedbayMissions", "LabPuzzles", "Mission", "TransmitConsole"]:
 		t.truthy(level.get_node_or_null(node_name) != null, "level builds " + node_name)
 
 	var doors := 0
@@ -155,14 +155,14 @@ func _suite_shipped_level() -> void:
 	var wall_polys := 0
 	if walls != null:
 		for child in walls.get_children():
-			if child is CollisionPolygon2D:
+			if child is CollisionShape2D:
 				wall_polys += 1
-	t.truthy(wall_polys >= 1, "ShipWalls holds the traced collision polygons")
+	t.truthy(wall_polys >= 300, "ShipWalls holds the merged room wall segments")
 
 	# Medbay clinic block: floor, walls and medical props (the props carry
 	# the assets/sprites/medbay textures — the real check the retired
 	# MedBedStandard-by-name tests were reaching for).
-	var clinic: Node = level.get_node_or_null("MedbayClinic")
+	var clinic: Node = level
 	var floor: Node = clinic.get_node_or_null("MedbayFloor") if clinic != null else null
 	t.truthy(floor != null, "clinic carries the baked MedbayFloor")
 	t.truthy(floor != null and floor.get_child_count() >= 400, "clinic floor is baked (>= 400 cells)")
@@ -192,17 +192,17 @@ func _suite_shipped_level() -> void:
 	for node in get_nodes_in_group("enemies"):
 		if level.is_ancestor_of(node):
 			enemies.append(node)
-	t.eq(enemies.size(), 5, "level spawns its five combat robots (ENEMY_SPOTS)")
+	t.eq(enemies.size(), 1, "level spawns the corridor patrol robot")
 	for enemy in enemies:
 		var script: Script = enemy.get_script()
-		t.truthy(script != null and script.resource_path.ends_with("scripts/characters/enemy_robot.gd"), "combat robot runs enemy_robot.gd: " + str(enemy.name))
+		t.truthy(script != null and script.resource_path.ends_with("enemy_robot_central_corridor.gd"), "patrol runs its corridor copy: " + str(enemy.name))
 
 	# Guide robot dialogue (the one interactable the level still has).
 	var robot: Node2D = level.get_node_or_null("GuideRobot")
 	t.truthy(robot != null, "guide robot is placed")
 	t.truthy(robot.is_in_group("interactable"), "guide robot is interactable")
 	t.truthy(robot.is_in_group("guide_robot"), "guide robot is in group guide_robot")
-	t.eq(str(robot.get("interact_label")), "صحبت با ربات راهنما", "guide robot prompts its dialogue label")
+	t.truthy(str(robot.get("interact_label")).contains("ربات راهنما"), "guide robot prompts its label: " + str(robot.get("interact_label")))
 
 	var player: CharacterBody2D = level.get_node("Player")
 	var hud: CanvasLayer = main.get_node("HUD")

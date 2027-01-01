@@ -44,10 +44,15 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
+	# Clinic walls/props build UNCONDITIONALLY (dual sync, playtest
+	# fix 2027-01-01): the assembled level reparents them like every
+	# other room's furnishing, so the shipped game shows the same
+	# furnished clinic as standalone play. Only doors stay gated —
+	# the level owns the canonical door instances.
+	_build_clinic_walls()
+	_build_clinic_props()
 	if standalone:
 		_build_doors()
-		_build_clinic_walls()
-		_build_clinic_props()
 
 
 func spawn_world() -> Vector2:

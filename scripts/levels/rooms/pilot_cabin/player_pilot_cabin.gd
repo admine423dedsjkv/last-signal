@@ -91,6 +91,10 @@ var is_moving: bool = false
 ## Idle animations use this, so stopping keeps the direction faced.
 var facing_direction: String = "down"
 
+## 8-way travel sector ("down", "down_right", ..., "up_left"),
+## updated while moving; diagonals are full travel directions.
+var move_sector: String = "down"
+
 ## Pulses emitted so far (test hook).
 var pulses_emitted: int = 0
 
@@ -167,6 +171,7 @@ func _physics_process(delta: float) -> void:
 ## dominant cardinal direction, remembered when idle, for logic and tests.
 func _update_stack_turn(delta: float) -> void:
 	if is_moving:
+		move_sector = sector8(velocity)
 		facing_direction = _dominant_direction(velocity)
 		var target := _heading_angle(velocity)
 		stack.turn = lerp_angle(stack.turn, target, minf(turn_rate * delta, 1.0))
@@ -194,6 +199,19 @@ func _facing_vector() -> Vector2:
 
 ## Dominant axis wins, so diagonals get a consistent cardinal animation.
 ## Ties (|x| == |y|) prefer the horizontal axis.
+## 8-way travel sector name for a heading vector (director rule
+## 2026-01-01: every character moves in 8 directions). Pure helper.
+static func sector8(v: Vector2) -> String:
+	if v.length() < 0.001:
+		return "down"
+	var names := ["right", "down_right", "down", "down_left",
+		"left", "up_left", "up", "up_right"]
+	var idx := int(round(v.angle() / (PI / 4.0))) % 8
+	if idx < 0:
+		idx += 8
+	return names[idx]
+
+
 static func _dominant_direction(v: Vector2) -> String:
 	if absf(v.x) >= absf(v.y):
 		return "right" if v.x > 0.0 else "left"

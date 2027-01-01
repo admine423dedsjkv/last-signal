@@ -20,6 +20,8 @@ extends Node2D
 ## the minimap's full outline (same call the original level made).
 
 const MapData := preload("res://scripts/levels/ship_map_data.gd")
+const MedbayMissionScript := preload("res://scripts/systems/medbay_mission.gd")
+const LabPuzzlesMissionScript := preload("res://scripts/systems/lab_puzzles_mission.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/interaction/door.tscn")
 const FX_RING_SCENE: PackedScene = preload("res://scenes/effects/fx_ring.tscn")
 ## The map keeps the traced shape but is MAP_SCALE times larger.
@@ -36,6 +38,19 @@ const SPAWN := Vector2(520, 350) * MAP_SCALE
 const PUZZLE_TOTAL := 3
 const STAGE_HINTS := {}
 const AREA_HINTS := {}
+
+## Room objective banner (playtest fix 2027-01-01): entering a room
+## announces the room name AND its storyline objective in Persian, so
+## the player always knows why they are there (missions 1-5).
+const ROOM_OBJECTIVES := {
+	"راهروی مرکزی": "هدف: راه سفینه را پیدا کن؛ گشت‌زن در راهروست — مسیرش ثابت است، از آن دوری کن.",
+	"بخش پزشکی": "هدف مأموریت ۱: داروی مسکن بساز و بخور تا درد آرام شود.",
+	"نیروگاه": "هدف مأموریت ۲: قطعات ربات راهنما را پیدا کن و برق سفینه را برگردان.",
+	"آزمایشگاه تحقیقاتی": "هدف مأموریت ۳: کارت دسترسی هسته را از آزمایشگاه بردار.",
+	"کابین خلبان": "هدف: کابین را بگرد؛ شاید از خدمهٔ گمشده سرنخی مانده باشد.",
+	"محوطه‌ی مخابرات": "هدف: سامانهٔ مخابرات را بررسی کن؛ سیگنال از کنترل مرکزی فرستاده می‌شود.",
+	"کنترل مرکزی": "هدف مأموریت ۵: با کنسول ارسال، سیگنال اضطراری را به زمین بفرست.",
+}
 
 ## Named areas (bounding rects of the rooms, in image pixels). Anything else
 ## is the central corridor. Tints are unused (transparent).
@@ -99,6 +114,17 @@ func _ready() -> void:
 	_build_doors()
 	_add_player_and_mission()
 	_apply_camera_limits()
+	# Storyline mission controllers (ported from the old shipped
+	# level_01.gd, playtest fix 2027-01-01): dormant unless the main
+	# menu set MedbayMission.new_game_enabled. They need the Player
+	# node and the canonical doors, both built above; medbay door
+	# names AutoDoor6/AutoDoor8 match this level's DOORS order.
+	var medbay_mission := MedbayMissionScript.new()
+	medbay_mission.name = "MedbayMissions"
+	add_child(medbay_mission)
+	var lab_mission := LabPuzzlesMissionScript.new()
+	lab_mission.name = "LabPuzzles"
+	add_child(lab_mission)
 	_wire_interactables()
 	current_area = _area_name_at(player.global_position)
 	player.pulse_emitted.connect(_on_pulse_for_minimap)
@@ -147,10 +173,15 @@ func _flatten_rooms() -> void:
 					child.remove_child(shape)
 					walls.add_child(shape)
 				child.queue_free()
-			elif String(child.name) in ["ShipMap", "LabBlock", "MedbayFloor"]:
-				# Baked standalone floor visual: the level owns its
-				# own floor; do not reparent it here.
+			elif String(child.name) == "ShipMap":
+				# Per-room ShipMap crop: the level owns the one
+				# full-texture ship sprite; drop the crop.
 				child.queue_free()
+			# LabBlock / MedbayFloor (baked per-cell clinic/lab
+			# floors) are KEPT and reparented like all other room
+			# furnishing (dual sync, playtest fix 2027-01-01) — the
+			# old level's canonical copies no longer exist now that
+			# this reassembled level is the shipped game.
 			else:
 				room.remove_child(child)
 				add_child(child)
@@ -189,7 +220,17 @@ func _get_hud() -> CanvasLayer:
 func _update_objective_hud() -> void:
 	var hud: CanvasLayer = _get_hud()
 	if hud != null:
-		hud.set_objective(mission.current_text())
+		_set_objective_text(hud)
+
+
+## While the new-game medbay mission is active its objective wins
+## over the legacy tracker text (same rule as old level_01.gd).
+func _set_objective_text(hud: CanvasLayer) -> void:
+	var medbay: Node = get_node_or_null("MedbayMissions")
+	if medbay != null and MedbayMissionScript.new_game_enabled and bool(medbay.get("_active")):
+		hud.set_objective(medbay.current_text())
+		return
+	hud.set_objective(mission.current_text())
 
 
 ## Show the hint for the mission's current stage (the standing guide:
@@ -255,8 +296,16 @@ func _physics_process(_delta: float) -> void:
 		current_area = area
 		var hud: CanvasLayer = _get_hud()
 		if hud != null:
-			hud.show_message(area)
+			_show_room_banner(hud, area)
 			hud.set_minimap_area(area)
+
+
+## Announce a room and its storyline objective (Persian banner).
+func _show_room_banner(hud: CanvasLayer, area: String) -> void:
+	var objective: String = str(ROOM_OBJECTIVES.get(area, ""))
+	hud.show_message(area if objective == "" else area + " — " + objective)
+	if objective != "":
+		hud.show_area_hint(objective)
 
 
 func _apply_camera_limits() -> void:
@@ -334,7 +383,51 @@ func _on_interacted(node: Node) -> void:
 		hud.show_message(str(node.get("message")))
 
 
+## Transmit sequence state (ending, playtest fix 2027-01-01).
+var _transmitting: bool = false
+var signal_sent: bool = false
+
+
 func _on_transmit_console() -> void:
+	if signal_sent or _transmitting:
+		return
+	_transmitting = true
+	_run_transmit_sequence()
+
+
+## Ending: the command-centre console is usable (minimal gating —
+## reaching it is the gate). Persian transmit sequence, then the win
+## screen with the storyline twist hint (rescue ship arrives).
+func _run_transmit_sequence() -> void:
+	var hud: CanvasLayer = _get_hud()
+	var steps := [
+		"هوش مصنوعی سفینه: «اگر می‌خواهی انسان‌ها در امان بمانند، پیام را ارسال نکن.»",
+		"کنسول ارسال روشن شد… سیگنال اضطراری در حال آماده‌سازی است.",
+		"سیگنال فرستاده شد. سفینهٔ نجات در راه است…",
+	]
+	for step in steps:
+		if hud != null:
+			hud.show_message(step)
+		_play_sound("console_beep")
+		await get_tree().create_timer(1.6).timeout
+	signal_sent = true
+	_transmitting = false
+	mission.is_complete = true
+	_play_sound("fanfare")
+	var console: Node2D = get_node_or_null("TransmitConsole")
+	if console != null:
+		_spawn_ring(console.global_position, Color(0.3, 1.0, 0.4), 64.0)
+	if hud != null:
+		hud.flash(Color(0.3, 1.0, 0.4))
+		hud.set_objective("مأموریت کامل شد — سیگنال اضطراری فرستاده شد!")
+		hud.clear_hint()
+		hud.show_message("مأموریت کامل شد — سیگنال اضطراری فرستاده شد!")
+	var win: CanvasLayer = get_tree().get_first_node_in_group("win")
+	if win != null:
+		win.show_win()
+
+
+func _on_transmit_console_legacy() -> void:
 	var hud: CanvasLayer = _get_hud()
 	if mission.try_transmit():
 		_play_sound("fanfare")

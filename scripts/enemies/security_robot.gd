@@ -60,6 +60,8 @@ var _detection_timer: float = 0.0
 var _sees_player: bool = false
 var _catch_grace: float = 0.0
 var _facing: Vector2 = Vector2.DOWN
+## 8-way travel sector (director rule 2026-01-01).
+var move_sector: String = "down"
 ## Current grid path (world-space waypoints) and its target, for repathing.
 var _path: Array[Vector2] = []
 var _path_target: Vector2 = Vector2.ZERO
@@ -101,6 +103,7 @@ func _physics_process(delta: float) -> void:
 			_state_chase(delta)
 	if velocity.length() > 5.0:
 		_facing = velocity.normalized()
+		move_sector = sector8(velocity)
 	move_and_slide()
 	queue_redraw()
 	_check_catch()
@@ -338,3 +341,15 @@ func _draw() -> void:
 		points.append(Vector2(cos(a), sin(a)) * detection_radius)
 	var alpha := 0.15 if state == State.CHASE else 0.07
 	draw_colored_polygon(points, Color(1.0, 0.2, 0.2, alpha))
+
+## 8-way travel sector name for a heading vector (director rule
+## 2026-01-01: every character moves in 8 directions). Pure helper.
+static func sector8(v: Vector2) -> String:
+	if v.length() < 0.001:
+		return "down"
+	var names := ["right", "down_right", "down", "down_left",
+		"left", "up_left", "up", "up_right"]
+	var idx := int(round(v.angle() / (PI / 4.0))) % 8
+	if idx < 0:
+		idx += 8
+	return names[idx]

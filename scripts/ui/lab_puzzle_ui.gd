@@ -88,6 +88,7 @@ func open(p_mode: String, p_state: Dictionary) -> void:
 	elif p_mode == "touchpad":
 		p_state["message"] = ""
 		p_state["got"] = []
+	add_to_group("modal_panel")  # Esc closes the panel, not pause
 	visible = true
 	mouse_filter = MOUSE_FILTER_IGNORE
 	queue_redraw()

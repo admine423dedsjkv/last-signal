@@ -43,10 +43,13 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
+	# Lab walls/props build UNCONDITIONALLY (dual sync, playtest fix
+	# 2027-01-01): the assembled level reparents them like every
+	# other room's furnishing. Only doors stay gated.
+	_build_lab_walls()
+	_build_lab_props()
 	if standalone:
 		_build_doors()
-		_build_lab_walls()
-		_build_lab_props()
 
 
 func spawn_world() -> Vector2:
@@ -138,14 +141,21 @@ func _build_lab_walls() -> void:
 	walls.collision_mask = 0
 	walls.z_index = -1
 	block.add_child(walls)
+	# Entry lane for the corridor's west lab door (AutoDoor2 at world
+	# x=1251): the block's south perimeter wall used to seal this
+	# doorway shut in the shipped game (playtest fix 2027-01-01).
+	# Carve the lane out of wall collision + sprites so the door
+	# actually leads into the lab.
+	var entry_lane := Rect2(1221, 690, 60, 110)
 	for r in LabData.perimeter_wall_rects():
 		var wr: Rect2 = LabData.to_world_rect(r)
-		var shape := CollisionShape2D.new()
-		var rect := RectangleShape2D.new()
-		rect.size = wr.size
-		shape.shape = rect
-		shape.position = wr.get_center()
-		walls.add_child(shape)
+		for piece in _subtract_rect(wr, entry_lane):
+			var shape := CollisionShape2D.new()
+			var rect := RectangleShape2D.new()
+			rect.size = piece.size
+			shape.shape = rect
+			shape.position = piece.get_center()
+			walls.add_child(shape)
 	for cell in LabData.perimeter_wall_cells():
 		var cx: int = cell.x
 		var cy: int = cell.y
@@ -157,6 +167,8 @@ func _build_lab_walls() -> void:
 		spr.name = "Wall_%d_%d" % [cx, cy]
 		spr.texture = tex
 		spr.position = LabData.to_world(Vector2(cx * LabData.CELL + LabData.CELL / 2, cy * LabData.CELL + LabData.CELL / 2))
+		if entry_lane.has_point(spr.position):
+			continue
 		spr.scale = Vector2.ONE * s
 		walls.add_child(spr)
 
@@ -189,6 +201,11 @@ func _build_lab_props() -> void:
 		var key: String = prow[0]
 		var pos: Vector2 = LabData.to_world(LabData.transform_point(LabData.prop_part(prow), Vector2(prow[1], prow[2])))
 		var solid: bool = prow[3]
+		# Entry lane (AutoDoor2, see _build_lab_walls): a filing
+		# cabinet sat in the doorway; props in the lane lose
+		# collision so the door leads into the lab.
+		if Rect2(1221, 690, 60, 110).has_point(pos):
+			solid = false
 		var tex: Texture2D = load(LabData.PROP_TEXTURES[key])
 		var yoff: float = 0.0
 		if LabData.SPRITE_Y_OFFSET.has(key):
@@ -217,3 +234,21 @@ func _build_lab_props() -> void:
 			sprite2.position = pos + Vector2(0, yoff)
 			sprite2.scale = Vector2.ONE * s
 			props_layer.add_child(sprite2)
+
+
+## Rect subtraction: `a` minus `b` as up to 4 rects (entry-lane carve).
+static func _subtract_rect(a: Rect2, b: Rect2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not a.intersects(b):
+		out.append(a)
+		return out
+	var i := a.intersection(b)
+	if i.position.x > a.position.x:
+		out.append(Rect2(a.position, Vector2(i.position.x - a.position.x, a.size.y)))
+	if i.end.x < a.end.x:
+		out.append(Rect2(Vector2(i.end.x, a.position.y), Vector2(a.end.x - i.end.x, a.size.y)))
+	if i.position.y > a.position.y:
+		out.append(Rect2(Vector2(i.position.x, a.position.y), Vector2(i.size.x, i.position.y - a.position.y)))
+	if i.end.y < a.end.y:
+		out.append(Rect2(Vector2(i.position.x, i.end.y), Vector2(i.size.x, a.end.y - i.end.y)))
+	return out

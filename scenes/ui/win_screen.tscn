@@ -41,7 +41,7 @@ text_direction = 2
 [node name="SubtitleLabel" type="Label" parent="Panel"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "سیگنال اضطراری در راه است. ایستگاه K-17 پیدا خواهد شد."
+text = "سیگنال رسید و سفینهٔ نجات آمد… اما چیزی که در تو بیدار شده، حالا راه زمین را بلد است."
 horizontal_alignment = 1
 text_direction = 2
 

@@ -37,6 +37,24 @@ var _layer_tweens: Array = []
 ## only plays while a puzzle panel is open (lab or medbay).
 var _puzzle_panels_open := 0
 
+## AI robotic voice (Pokka, director-approved 2027-01-01 msg 1617):
+## Persian lines in assets/audio/team/voice_ai/, played on the AI bus
+## (settings volume applies via that bus). One line at a time, per-line
+## cooldown so combat triggers never spam; final warning interrupts.
+const AI_VOICE_LINES := {
+	"c01_carrier_seen": "res://assets/audio/team/voice_ai/ai_c01_carrier_seen.wav",
+	"c02_stop": "res://assets/audio/team/voice_ai/ai_c02_stop.wav",
+	"c03_lost_sight": "res://assets/audio/team/voice_ai/ai_c03_lost_sight.wav",
+	"c05_retreat": "res://assets/audio/team/voice_ai/ai_c05_retreat.wav",
+	"c08_low_health": "res://assets/audio/team/voice_ai/ai_c08_low_health.wav",
+	"final_warning": "res://assets/audio/team/voice_ai/ai_final_warning.wav",
+}
+const AI_VOICE_COOLDOWN := 20.0
+var _ai_voice_player: AudioStreamPlayer
+var _ai_voice_last_played: Dictionary = {}
+## Test hook: lines actually started, in order.
+var voice_lines_played: Array[String] = []
+
 
 func _ready() -> void:
 	add_to_group("audio")
@@ -65,6 +83,10 @@ func _ready() -> void:
 	_ai_player = AudioStreamPlayer.new()
 	_set_bus(_ai_player, "AI")
 	add_child(_ai_player)
+	_ai_voice_player = AudioStreamPlayer.new()
+	_ai_voice_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	_set_bus(_ai_voice_player, "AI")
+	add_child(_ai_voice_player)
 	var gs: Node = get_tree().root.get_node_or_null("GameState")
 	if gs != null:
 		gs.puzzle_solved.connect(_on_puzzle_solved)
@@ -197,6 +219,39 @@ func set_ambient_volume_db(db: float) -> void:
 
 func has_sound(sound_name: String) -> bool:
 	return streams.has(sound_name)
+
+
+func has_ai_voice(line: String) -> bool:
+	return AI_VOICE_LINES.has(line) \
+		and ResourceLoader.exists(AI_VOICE_LINES[line])
+
+
+func ai_voice_playing() -> bool:
+	return _ai_voice_player != null and _ai_voice_player.playing
+
+
+## Play one AI voice line. Returns false (silently) when the line is
+## unknown/missing, another line is speaking, or this line is still
+## in cooldown. force=true (final warning) interrupts and ignores
+## cooldown. Volume follows the AI bus / settings screen.
+func play_ai_voice(line: String, force: bool = false) -> bool:
+	if not has_ai_voice(line) or _ai_voice_player == null:
+		return false
+	var now := Time.get_ticks_msec() / 1000.0
+	if not force:
+		if _ai_voice_player.playing:
+			return false
+		if now - float(_ai_voice_last_played.get(line, -1000.0)) \
+				< AI_VOICE_COOLDOWN:
+			return false
+	var stream: AudioStream = load(AI_VOICE_LINES[line])
+	if stream == null:
+		return false
+	_ai_voice_player.stream = stream
+	_ai_voice_player.play()
+	_ai_voice_last_played[line] = now
+	voice_lines_played.append(line)
+	return true
 
 
 func _build_streams() -> void:

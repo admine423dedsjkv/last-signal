@@ -290,7 +290,12 @@ func _step_enemy_bolts(delta: float) -> void:
 func damage_player(amount: float) -> void:
 	if _respawn_timer > 0.0:
 		return
+	var _prev_health := player_health
 	player_health = maxf(player_health - amount, 0.0)
+	if _prev_health > 30.0 and player_health <= 30.0 and player_health > 0.0:
+		var _audio: Node = get_tree().get_first_node_in_group("audio")
+		if _audio != null and _audio.has_method("play_ai_voice"):
+			_audio.play_ai_voice("c08_low_health")
 	if _player != null and _player.has_method("on_hit"):
 		_player.on_hit()
 	var hud: Node = get_tree().get_first_node_in_group("hud")
