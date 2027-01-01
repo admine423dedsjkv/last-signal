@@ -167,6 +167,7 @@ func on_radar_pulse(origin: Vector2, _radius: float) -> void:
 	if global_position.distance_to(origin) > PULSE_HEARING_RANGE:
 		return
 	pulses_heard += 1
+	_ai_voice("c12_pulse_heard")
 	# Investigate the origin when it is corridor floor; otherwise the
 	# nearest patrol waypoint — the robot never leaves its room.
 	if _is_floor_point(origin):
@@ -424,10 +425,12 @@ func take_damage(amount: float, _from_pos: Vector2) -> void:
 	if _dead:
 		return
 	health -= amount
+	_ai_voice("c04_robot_damaged")
 	_flash = 1.0
 	_health_bar.size.x = 32.0 * clampf(health / max_health, 0.0, 1.0)
 	if health <= 0.0:
 		_dead = true
+		_ai_voice("c06_unit_lost")
 		if combat != null:
 			combat.on_robot_killed(self)
 		_play_sound("zap")

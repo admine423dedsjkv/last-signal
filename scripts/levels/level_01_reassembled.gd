@@ -42,6 +42,15 @@ const AREA_HINTS := {}
 ## Room objective banner (playtest fix 2027-01-01): entering a room
 ## announces the room name AND its storyline objective in Persian, so
 ## the player always knows why they are there (missions 1-5).
+## Central-AI spoken line on first entry to each room (writer 07 §9).
+const ROOM_AI_LINES := {
+	"بخش پزشکی": "d07_first_contact",
+	"راهروی مرکزی": "d12_corridor_consoles",
+	"نیروگاه": "d21_power_warning",
+	"محوطه‌ی مخابرات": "d67_console_away",
+	"کنترل مرکزی": "d42_core_door",
+}
+var _ai_room_lines_spoken: Dictionary = {}
 const ROOM_OBJECTIVES := {
 	"راهروی مرکزی": "هدف: راه سفینه را پیدا کن؛ گشت‌زن در راهروست — مسیرش ثابت است، از آن دوری کن.",
 	"بخش پزشکی": "هدف مأموریت ۱: داروی مسکن بساز و بخور تا درد آرام شود.",
@@ -298,6 +307,7 @@ func _physics_process(_delta: float) -> void:
 		if hud != null:
 			_show_room_banner(hud, area)
 			hud.set_minimap_area(area)
+		_ai_on_room_entered(area)
 
 
 ## Announce a room and its storyline objective (Persian banner).
@@ -306,6 +316,19 @@ func _show_room_banner(hud: CanvasLayer, area: String) -> void:
 	hud.show_message(area if objective == "" else area + " — " + objective)
 	if objective != "":
 		hud.show_area_hint(objective)
+
+
+func _speak_ai(line: String, force: bool = false) -> void:
+	var audio: Node = get_tree().get_first_node_in_group("audio")
+	if audio != null and audio.has_method("play_ai_voice"):
+		audio.play_ai_voice(line, force)
+
+
+func _ai_on_room_entered(area: String) -> void:
+	var line: String = str(ROOM_AI_LINES.get(area, ""))
+	if line != "" and not _ai_room_lines_spoken.has(area):
+		_ai_room_lines_spoken[area] = true
+		_speak_ai(line)
 
 
 func _apply_camera_limits() -> void:
@@ -339,11 +362,19 @@ func _wire_interactables() -> void:
 			continue
 		if puzzle.has_signal("solved"):
 			puzzle.solved.connect(_on_puzzle_solved.bind(puzzle))
+	for node in get_tree().get_nodes_in_group("guide_robot"):
+		if is_ancestor_of(node) and node.has_signal("guide_activated") \
+				and not node.guide_activated.is_connected(_on_guide_activated_ai):
+			node.guide_activated.connect(_on_guide_activated_ai)
 	for tower in get_tree().get_nodes_in_group("towers"):
 		if not is_ancestor_of(tower):
 			continue
 		if tower.has_signal("activated"):
 			tower.activated.connect(_on_tower_activated)
+
+
+func _on_guide_activated_ai() -> void:
+	_speak_ai("d18_carrying")
 
 
 func _on_puzzle_solved(puzzle: Node) -> void:
@@ -366,6 +397,10 @@ func _on_puzzle_solved(puzzle: Node) -> void:
 func _on_tower_activated(tower: Node) -> void:
 	mission.on_tower_activated()
 	_play_sound("tower")
+	var audio: Node = get_tree().get_first_node_in_group("audio")
+	if audio != null and audio.has_method("set_ai_control_percent"):
+		audio.set_ai_control_percent(63)
+	_speak_ai("d24_control_63")
 	_spawn_ring(tower.global_position, Color(0.3, 0.9, 1.0), 48.0)
 	var hud: CanvasLayer = _get_hud()
 	if hud != null:
@@ -392,6 +427,7 @@ func _on_transmit_console() -> void:
 	if signal_sent or _transmitting:
 		return
 	_transmitting = true
+	_speak_ai("final_warning", true)
 	_run_transmit_sequence()
 
 
@@ -467,6 +503,8 @@ func _spawn_ring(pos: Vector2, color: Color, radius: float) -> void:
 func _on_item_collected(pickup: Node) -> void:
 	player.add_item(pickup.item_id, pickup.amount, pickup.battery_restore)
 	_play_sound("blip")
+	if "keycard" in str(pickup.item_id) or "کارت" in str(pickup.display_name):
+		_speak_ai("d35_keycard")
 	_spawn_ring(pickup.global_position, Color(1.0, 0.85, 0.3), 24.0)
 	var hud: CanvasLayer = _get_hud()
 	if hud != null:

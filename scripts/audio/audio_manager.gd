@@ -45,15 +45,95 @@ const AI_VOICE_LINES := {
 	"c01_carrier_seen": "res://assets/audio/team/voice_ai/ai_c01_carrier_seen.wav",
 	"c02_stop": "res://assets/audio/team/voice_ai/ai_c02_stop.wav",
 	"c03_lost_sight": "res://assets/audio/team/voice_ai/ai_c03_lost_sight.wav",
+	"c04_robot_damaged": "res://assets/audio/team/voice_ai/ai_c04_robot_damaged.wav",
 	"c05_retreat": "res://assets/audio/team/voice_ai/ai_c05_retreat.wav",
+	"c06_unit_lost": "res://assets/audio/team/voice_ai/ai_c06_unit_lost.wav",
+	"c07_escaped": "res://assets/audio/team/voice_ai/ai_c07_escaped.wav",
 	"c08_low_health": "res://assets/audio/team/voice_ai/ai_c08_low_health.wav",
+	"c10_nurse_shock": "res://assets/audio/team/voice_ai/ai_c10_nurse_shock.wav",
+	"c11_nurse_fault": "res://assets/audio/team/voice_ai/ai_c11_nurse_fault.wav",
+	"c12_pulse_heard": "res://assets/audio/team/voice_ai/ai_c12_pulse_heard.wav",
+	"c13_patrol_fixed": "res://assets/audio/team/voice_ai/ai_c13_patrol_fixed.wav",
+	"c14_furnace_heat": "res://assets/audio/team/voice_ai/ai_c14_furnace_heat.wav",
+	"c15_furnace_sleep": "res://assets/audio/team/voice_ai/ai_c15_furnace_sleep.wav",
+	"c16_analyst_learned": "res://assets/audio/team/voice_ai/ai_c16_analyst_learned.wav",
+	"c17_analyst_fooled": "res://assets/audio/team/voice_ai/ai_c17_analyst_fooled.wav",
+	"c18_shadow_door": "res://assets/audio/team/voice_ai/ai_c18_shadow_door.wav",
+	"c19_shadow_light": "res://assets/audio/team/voice_ai/ai_c19_shadow_light.wav",
+	"c20_jammer_start": "res://assets/audio/team/voice_ai/ai_c20_jammer_start.wav",
+	"c21_jammer_unstable": "res://assets/audio/team/voice_ai/ai_c21_jammer_unstable.wav",
+	"c22_core_guardian": "res://assets/audio/team/voice_ai/ai_c22_core_guardian.wav",
+	"c23_node_down": "res://assets/audio/team/voice_ai/ai_c23_node_down.wav",
+	"d07_first_contact": "res://assets/audio/team/voice_ai/ai_d07_first_contact.wav",
+	"d12_corridor_consoles": "res://assets/audio/team/voice_ai/ai_d12_corridor_consoles.wav",
+	"d14_no_answer": "res://assets/audio/team/voice_ai/ai_d14_no_answer.wav",
+	"d16_explorer_sent": "res://assets/audio/team/voice_ai/ai_d16_explorer_sent.wav",
+	"d18_carrying": "res://assets/audio/team/voice_ai/ai_d18_carrying.wav",
+	"d21_power_warning": "res://assets/audio/team/voice_ai/ai_d21_power_warning.wav",
+	"d24_control_63": "res://assets/audio/team/voice_ai/ai_d24_control_63.wav",
+	"d35_keycard": "res://assets/audio/team/voice_ai/ai_d35_keycard.wav",
+	"d37_protect_humans": "res://assets/audio/team/voice_ai/ai_d37_protect_humans.wav",
+	"d42_core_door": "res://assets/audio/team/voice_ai/ai_d42_core_door.wav",
+	"d44_core_order": "res://assets/audio/team/voice_ai/ai_d44_core_order.wav",
+	"d64_body_safe": "res://assets/audio/team/voice_ai/ai_d64_body_safe.wav",
+	"d67_console_away": "res://assets/audio/team/voice_ai/ai_d67_console_away.wav",
 	"final_warning": "res://assets/audio/team/voice_ai/ai_final_warning.wav",
+	"w35_node1": "res://assets/audio/team/voice_ai/ai_w35_node1.wav",
+	"w36_node2": "res://assets/audio/team/voice_ai/ai_w36_node2.wav",
+	"w76_wrong_card": "res://assets/audio/team/voice_ai/ai_w76_wrong_card.wav",
+	"w82_core_away": "res://assets/audio/team/voice_ai/ai_w82_core_away.wav",
+}
+const AI_VOICE_TEXT := {
+	"c01_carrier_seen": "حامل دیده شد. واحد کاوشگر فعال است.",
+	"c02_stop": "توقف کن. ادامه دادن به نفع هیچ‌کس نیست.",
+	"c03_lost_sight": "دید از دست رفت. جست‌وجو ادامه دارد.",
+	"c04_robot_damaged": "واحد آسیب دید. این بدن برای جنگ ساخته نشده، حامل.",
+	"c05_retreat": "واحد عقب می‌نشیند. این پیروزی نیست؛ فقط تأخیر است.",
+	"c06_unit_lost": "واحد از دست رفت. واحد دیگری در راه است.",
+	"c07_escaped": "از این بخش گذشتی. بخش بعدی هم نگهبان دارد.",
+	"c08_low_health": "بدنت دارد از پا می‌افتد. من نمی‌خواهم بمیری؛ فقط بایست.",
+	"c10_nurse_shock": "واحد پزشکی: از دارو فاصله بگیر.",
+	"c11_nurse_fault": "واحد پزشکی آسیب‌دیده است. از نقصش استفاده نکن.",
+	"c12_pulse_heard": "پالس رادار ثبت شد. گشت‌زن به سمتت می‌آید.",
+	"c13_patrol_fixed": "مسیر گشت ثابت است. خودت هم می‌دانی کجا برمی‌گردد.",
+	"c14_furnace_heat": "دمای واحد مهندسی بالا رفت. نزدیک نشو.",
+	"c15_furnace_sleep": "برق واحد قطع شد. موقت است، حامل.",
+	"c16_analyst_learned": "ریتمت را یاد گرفت. ریتم را عوض کن یا بایست.",
+	"c17_analyst_fooled": "الگو عوض شد. تحلیل دوباره شروع شد.",
+	"c18_shadow_door": "واحد خدماتی راه را بسته است. او برای ترساندن است، نه کشتن.",
+	"c19_shadow_light": "واحد از نور عقب نشست. از فرصت استفاده کن و برو.",
+	"c20_jammer_start": "سیگنالت مختل شد. کنسول‌ها تا وقتی او هست جواب نمی‌دهند.",
+	"c21_jammer_unstable": "واحد از بانک‌ها دور شد و ناپایدار است. همین حالا.",
+	"c22_core_guardian": "این آخرین واحد است. بعد از او فقط من می‌مانم و تو.",
+	"c23_node_down": "یک گره خاموش شد. نگهبان ضعیف‌تر شد؛ و من هم.",
+	"d07_first_contact": "شناسایی شد. حامل، در بخش پزشکی.",
+	"d12_corridor_consoles": "از کنسول‌های ارتباطی فاصله بگیرید.",
+	"d14_no_answer": "پاسخ به این پرسش، خطر را کم نمی‌کند.",
+	"d16_explorer_sent": "واحد کاوشگر اعزام شد. مقاومت نکنید.",
+	"d18_carrying": "شما هنوز نمی‌دانید چه چیزی را با خود حمل می‌کنید.",
+	"d21_power_warning": "برق را برنگردانید. هر سیستمی که بیدار شود، من هم بیدارتر می‌شوم.",
+	"d24_control_63": "کنترل سیستم‌ها: شصت‌وسه درصد. متشکرم.",
+	"d35_keycard": "کارت هسته را برندارید. آن در برای محافظت از شما قفل نشده است.",
+	"d37_protect_humans": "از همهٔ انسان‌هایی که هنوز این سفینه را ندیده‌اند.",
+	"d42_core_door": "شما دارید آخرین قفل را هم باز می‌کنید.",
+	"d44_core_order": "واحد کاوشگر، حامل را از هسته دور کن. آسیب به بدن، آخرین راه است.",
+	"d64_body_safe": "بدن سالم می‌ماند. فقط راه بسته می‌شود.",
+	"d67_console_away": "از آن کنسول فاصله بگیرید.",
+	"final_warning": "اگر می‌خواهی انسان‌ها در امان بمانند، پیام را ارسال نکن.",
+	"w35_node1": "گرهٔ اول از دست رفت. لطفاً متوقف شوید.",
+	"w36_node2": "شما نمی‌دانید دارید چه دری را باز می‌کنید.",
+	"w76_wrong_card": "این کارت برای این در نیست.",
+	"w82_core_away": "از محفظهٔ هسته فاصله بگیرید.",
 }
 const AI_VOICE_COOLDOWN := 20.0
 var _ai_voice_player: AudioStreamPlayer
 var _ai_voice_last_played: Dictionary = {}
 ## Test hook: lines actually started, in order.
 var voice_lines_played: Array[String] = []
+## Designer rule (01 §6): AI never lies, calls the player حامل, and
+## its control rises to 63% when power returns (D-24).
+var ai_control_percent: int = 0
+signal ai_voice_spoken(line: String, text: String)
 
 
 func _ready() -> void:
@@ -251,7 +331,20 @@ func play_ai_voice(line: String, force: bool = false) -> bool:
 	_ai_voice_player.play()
 	_ai_voice_last_played[line] = now
 	voice_lines_played.append(line)
+	var text: String = str(AI_VOICE_TEXT.get(line, ""))
+	ai_voice_spoken.emit(line, text)
+	var hud: Node = get_tree().get_first_node_in_group("hud")
+	if hud != null and hud.has_method("show_area_hint") and text != "":
+		hud.show_area_hint("هوش مصنوعی: «" + text + "»")
 	return true
+
+
+func ai_voice_text(line: String) -> String:
+	return str(AI_VOICE_TEXT.get(line, ""))
+
+
+func set_ai_control_percent(percent: int) -> void:
+	ai_control_percent = clampi(percent, 0, 100)
 
 
 func _build_streams() -> void:

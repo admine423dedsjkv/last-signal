@@ -157,6 +157,9 @@ func damage_player(amount: float) -> void:
 
 
 func _do_respawn() -> void:
+	var _audio: Node = get_tree().get_first_node_in_group("audio")
+	if _audio != null and _audio.has_method("play_ai_voice"):
+		_audio.play_ai_voice("d64_body_safe")
 	respawns += 1
 	player_health = max_player_health
 	_invulnerable_left = float(
