@@ -37,6 +37,7 @@ SUITES=(
 	test_command_center_props
 	test_communications_props
 	test_engine_room_props
+	test_engine_room_guide
 	test_pilot_cabin_props
 	retired/test_retired_manifest
 )
