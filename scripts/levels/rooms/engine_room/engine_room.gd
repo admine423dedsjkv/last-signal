@@ -19,6 +19,11 @@ const MapData := preload("res://scripts/levels/rooms/engine_room/ship_map_data_e
 const PropsData := preload("res://scripts/levels/rooms/engine_room/engine_props_data_engine_room.gd")
 const ConsoleScript := preload("res://scripts/levels/rooms/engine_room/engine_console_engine_room.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/levels/rooms/engine_room/door_engine_room.tscn")
+const GUIDE_ROBOT_SCENE: PackedScene = preload("res://scenes/levels/rooms/engine_room/guide_robot_engine_room.tscn")
+const GuidePartsPuzzle := preload("res://scripts/levels/rooms/engine_room/guide_parts_puzzle_engine_room.gd")
+## Powered-down guide robot body (image px), west of spawn in the
+## open centre of the room; its parts are scattered by the puzzle.
+const GUIDE_ROBOT_IMAGE_POS := Vector2(820, 492)
 const FX_RING_SCENE: PackedScene = preload("res://scenes/levels/rooms/engine_room/fx_ring_engine_room.tscn")
 const MAP_SCALE := 3.0
 const WORLD_SIZE := Vector2(1280, 720) * MAP_SCALE
@@ -38,6 +43,7 @@ func _ready() -> void:
 	_build_walls()
 	_build_floor()
 	_build_props()
+	_build_guide_robot()
 	if standalone:
 		_build_doors()
 
@@ -196,3 +202,20 @@ func _build_props() -> void:
 			decor.position = pos
 			decor.scale = Vector2.ONE * s
 			props_layer.add_child(decor)
+
+
+## Guide robot (2027-01-01, director instruction): found powered
+## down in this room; the player collects its three scattered parts
+## (battery, processor, servo) and activates it here. Built
+## UNCONDITIONALLY like the props (dual sync: standalone + the
+## reassembled level_01 flatten step reparents both children, and
+## the puzzle's robot reference stays valid).
+func _build_guide_robot() -> void:
+	var robot: CharacterBody2D = GUIDE_ROBOT_SCENE.instantiate()
+	robot.name = "GuideRobot"
+	robot.position = GUIDE_ROBOT_IMAGE_POS * MAP_SCALE
+	add_child(robot)
+	var puzzle: Node2D = GuidePartsPuzzle.new()
+	puzzle.name = "GuidePartsPuzzle"
+	add_child(puzzle)
+	puzzle.call("setup", robot)

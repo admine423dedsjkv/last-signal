@@ -85,7 +85,10 @@ func _initialize() -> void:
 	for child in room.get_children():
 		if String(child.name).begins_with("Prop_") or String(child.name).begins_with("Console_"):
 			built += 1
-		if child.is_in_group("interactable"):
+		# Guide robot + its part pickups are interactables too, but not
+		# consoles (own suite: test_engine_room_guide).
+		if child.is_in_group("interactable") \
+				and String(child.name).begins_with("Console_"):
 			live_consoles += 1
 			_check(child.has_signal("interacted"), "console has interacted signal: " + String(child.name))
 			_check(str(child.get("message")).length() > 10, "console message live: " + String(child.name))
