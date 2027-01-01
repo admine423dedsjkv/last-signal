@@ -16,6 +16,8 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/communications/ship_map_data_communications.gd")
+const PropsData := preload("res://scripts/levels/rooms/communications/comms_props_data_communications.gd")
+const ConsoleScript := preload("res://scripts/levels/rooms/communications/comms_console_communications.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/levels/rooms/communications/door_communications.tscn")
 const FX_RING_SCENE: PackedScene = preload("res://scenes/levels/rooms/communications/fx_ring_communications.tscn")
 const MAP_SCALE := 3.0
@@ -34,6 +36,7 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
+	_build_props()
 	if standalone:
 		_build_doors()
 
@@ -80,3 +83,65 @@ func _build_doors() -> void:
 		door.scale = Vector2.ONE * MAP_SCALE
 		door.rotation_degrees = float(door_data["rot"])
 		add_child(door)
+
+
+## Furnishing (2027-01-01): telecomms machines, consoles and chairs
+## from comms_props_data_communications.gd (SPLURT sprites extracted
+## to assets/sprites/communications/). Built UNCONDITIONALLY so the
+## props appear both in standalone play and in the reassembled
+## level_01, whose flatten step reparents room children into the
+## level (dual sync). Solid props get a StaticBody2D + rect shape
+## (medbay clinic precedent); entries with a message become
+## interactable consoles (room-local ConsoleScript); the rest of
+## the decor sits on a z -1 layer under the player.
+func _build_props() -> void:
+	var props_layer := Node2D.new()
+	props_layer.name = "CommsProps"
+	props_layer.z_index = -1
+	add_child(props_layer)
+	for i in range(PropsData.PROPS.size()):
+		var prop: Dictionary = PropsData.PROPS[i]
+		var key: String = prop["key"]
+		var pos: Vector2 = (prop["pos"] as Vector2) * MAP_SCALE
+		var tex: Texture2D = load(prop["texture"])
+		var s: float = prop["scale"]
+		var message: String = prop["message"]
+		if message != "":
+			var console: StaticBody2D = ConsoleScript.new()
+			console.name = "Prop_%s_%d" % [key, i]
+			console.position = pos
+			console.collision_layer = 1
+			console.collision_mask = 0
+			console.set("message", message)
+			console.set("interact_label", "استفاده از " + String(prop["name_fa"]))
+			console.set("sprite_texture", tex)
+			console.set("sprite_scale", s)
+			var cshape := CollisionShape2D.new()
+			var crect := RectangleShape2D.new()
+			crect.size = Vector2(32, 32) * s
+			cshape.shape = crect
+			console.add_child(cshape)
+			add_child(console)
+		elif prop["solid"]:
+			var body := StaticBody2D.new()
+			body.name = "Prop_%s_%d" % [key, i]
+			body.position = pos
+			body.collision_layer = 1
+			body.collision_mask = 0
+			var sprite := Sprite2D.new()
+			sprite.texture = tex
+			sprite.scale = Vector2.ONE * s
+			body.add_child(sprite)
+			var shape := CollisionShape2D.new()
+			var rect := RectangleShape2D.new()
+			rect.size = Vector2(32, 32) * s
+			shape.shape = rect
+			body.add_child(shape)
+			add_child(body)
+		else:
+			var decor := Sprite2D.new()
+			decor.name = "Decor_%s_%d" % [key, i]
+			decor.texture = tex
+			decor.position = pos
+			decor.scale = Vector2.ONE * s
+			props_layer.add_child(decor)

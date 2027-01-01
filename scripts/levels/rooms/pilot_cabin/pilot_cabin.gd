@@ -16,6 +16,8 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/pilot_cabin/ship_map_data_pilot_cabin.gd")
+const PropsData := preload("res://scripts/levels/rooms/pilot_cabin/pilot_props_data_pilot_cabin.gd")
+const PropInteractable := preload("res://scripts/levels/rooms/pilot_cabin/prop_interactable_pilot_cabin.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/levels/rooms/pilot_cabin/door_pilot_cabin.tscn")
 const FX_RING_SCENE: PackedScene = preload("res://scenes/levels/rooms/pilot_cabin/fx_ring_pilot_cabin.tscn")
 const MAP_SCALE := 3.0
@@ -34,6 +36,7 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
+	_build_props()
 	if standalone:
 		_build_doors()
 
@@ -80,3 +83,62 @@ func _build_doors() -> void:
 		door.scale = Vector2.ONE * MAP_SCALE
 		door.rotation_degrees = float(door_data["rot"])
 		add_child(door)
+
+
+## Furniture from pilot_props_data_pilot_cabin.gd (SPLURT sprites,
+## scale 0.6 like the medbay clinic props). Built UNCONDITIONALLY:
+## standalone play shows them in this room, and the reassembly
+## level reparents room children when flattening, so the assembled
+## level_01 gets the same props (dual sync). Solid props get a
+## StaticBody2D + rect shape; decor is a bare sprite on a z -1
+## layer (rug tiles z -2). Entries with a message become this
+## room's interactables (flight console, personal locker).
+func _build_props() -> void:
+	var s: float = PropsData.PROP_SCALE
+	var props_layer := Node2D.new()
+	props_layer.name = "PilotProps"
+	props_layer.z_index = -1
+	add_child(props_layer)
+	for entry in PropsData.PROPS:
+		var key: String = entry["key"]
+		var pos: Vector2 = (entry["pos"] as Vector2) * MAP_SCALE
+		var tex: Texture2D = load(entry["texture"])
+		var sprite := Sprite2D.new()
+		sprite.name = "Sprite2D"
+		sprite.texture = tex
+		sprite.scale = Vector2.ONE * s
+		if entry.has("message"):
+			var node := StaticBody2D.new()
+			node.set_script(PropInteractable)
+			node.name = "Interactable_" + key
+			node.position = pos
+			node.collision_layer = 1
+			node.collision_mask = 0
+			node.set("interact_label", entry.get("label", "استفاده"))
+			node.set("message", entry["message"])
+			node.add_child(sprite)
+			node.add_child(_prop_collision(tex, s))
+			add_child(node)
+		elif entry["solid"]:
+			var body := StaticBody2D.new()
+			body.name = "Prop_" + key
+			body.position = pos
+			body.collision_layer = 1
+			body.collision_mask = 0
+			body.add_child(sprite)
+			body.add_child(_prop_collision(tex, s))
+			add_child(body)
+		else:
+			sprite.name = "Decor_" + key
+			sprite.position = pos
+			if entry.has("z"):
+				sprite.z_index = int(entry["z"]) + 1
+			props_layer.add_child(sprite)
+
+
+func _prop_collision(tex: Texture2D, s: float) -> CollisionShape2D:
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = tex.get_size() * s
+	shape.shape = rect
+	return shape

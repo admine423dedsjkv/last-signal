@@ -4,7 +4,7 @@ extends Node
 ## Standalone-only: the reassembly level owns the single wiring pass
 ## (O-5) and never uses this file. Behaviour mirrors level_01.gd's
 ## wiring + handlers verbatim; on this map they connect to nothing
-## (no puzzles, towers, consoles or pickups exist here) — the handlers
+## (room furnished 2027-01-01: interactable consoles exist here now) — the handlers
 ## are kept as the level's behaviour contract for the full game.
 
 const MapData := preload("res://scripts/levels/rooms/engine_room/ship_map_data_engine_room.gd")

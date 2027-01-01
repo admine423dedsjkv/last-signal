@@ -16,6 +16,8 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/command_center/ship_map_data_command_center.gd")
+const PropsData := preload("res://scripts/levels/rooms/command_center/command_props_data_command_center.gd")
+const ConsoleScript: Script = preload("res://scripts/levels/rooms/command_center/console_command_center.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/levels/rooms/command_center/door_command_center.tscn")
 const FX_RING_SCENE: PackedScene = preload("res://scenes/levels/rooms/command_center/fx_ring_command_center.tscn")
 const MAP_SCALE := 3.0
@@ -34,6 +36,12 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
+	# Props are built ALWAYS (not gated on standalone): in reassembly
+	# the level reparents this room's children into itself, so the
+	# same props appear in the assembled level_01 and in standalone
+	# play (dual sync). TransmitConsole stays a direct child so it
+	# lands as a direct child of the level after flattening.
+	_build_props()
 	if standalone:
 		_build_doors()
 
@@ -80,3 +88,49 @@ func _build_doors() -> void:
 		door.scale = Vector2.ONE * MAP_SCALE
 		door.rotation_degrees = float(door_data["rot"])
 		add_child(door)
+
+
+## Furnish the room from command_props_data_command_center.gd
+## (SPLURT sprites, scale 0.6 like the medbay clinic props): solid
+## props are StaticBody2D + rect shape as direct children, decor
+## sprites go on the CommandProps layer at z -1, and consoles with a
+## message (or the transmit flag) get this room's own console script
+## and join the "interactable" group.
+func _build_props() -> void:
+	var s: float = PropsData.PROP_SCALE
+	var props_layer := Node2D.new()
+	props_layer.name = "CommandProps"
+	props_layer.z_index = -1
+	add_child(props_layer)
+	for i in range(PropsData.PROPS.size()):
+		var prop: Dictionary = PropsData.PROPS[i]
+		var key: String = prop["key"]
+		var pos: Vector2 = (prop["pos"] as Vector2) * MAP_SCALE
+		var tex: Texture2D = load(prop["texture"])
+		var sprite := Sprite2D.new()
+		sprite.texture = tex
+		sprite.scale = Vector2.ONE * s
+		if not prop["solid"]:
+			sprite.name = "Decor_%s_%d" % [key, i]
+			sprite.position = pos
+			props_layer.add_child(sprite)
+			continue
+		var body := StaticBody2D.new()
+		var is_console: bool = prop.has("message") or prop.get("is_transmit_console", false)
+		if is_console:
+			body.set_script(ConsoleScript)
+			body.set("interact_label", prop.get("interact_label", "استفاده از کنسول"))
+			body.set("message", prop.get("message", ""))
+			body.set("is_transmit_console", prop.get("is_transmit_console", false))
+		body.name = "TransmitConsole" if prop.get("is_transmit_console", false) else "Prop_%s_%d" % [key, i]
+		body.position = pos
+		body.collision_layer = 1
+		body.collision_mask = 0
+		sprite.name = "Sprite2D"
+		body.add_child(sprite)
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = tex.get_size() * s
+		shape.shape = rect
+		body.add_child(shape)
+		add_child(body)

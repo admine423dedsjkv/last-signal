@@ -33,6 +33,11 @@ SUITES=(
 	test_combat
 	test_anim_multidir
 	test_sprites
+	test_central_corridor_props
+	test_command_center_props
+	test_communications_props
+	test_engine_room_props
+	test_pilot_cabin_props
 	retired/test_retired_manifest
 )
 
