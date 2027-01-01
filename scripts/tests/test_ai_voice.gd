@@ -22,9 +22,16 @@ func run_tests() -> void:
 	var audio: Node = AUDIO_SCRIPT.new()
 	root.add_child(audio)
 	await physics_frame
-	for line in ["c01_carrier_seen", "c02_stop", "c03_lost_sight",
-			"c05_retreat", "c08_low_health", "final_warning"]:
+	t.eq(audio.AI_VOICE_LINES.size(), 40, "40 AI lines registered")
+	for line in audio.AI_VOICE_LINES.keys():
 		t.truthy(audio.has_ai_voice(line), "stream exists: " + line)
+		t.truthy(audio.ai_voice_text(line) != "", "subtitle text: " + line)
+	t.truthy("حامل" in audio.ai_voice_text("d07_first_contact"),
+		"AI calls player carrier")
+	t.truthy("شصت‌وسه درصد" in audio.ai_voice_text("d24_control_63"),
+		"control 63 line present")
+	audio.set_ai_control_percent(63)
+	t.eq(audio.ai_control_percent, 63, "control percent after power")
 	t.falsy(audio.has_ai_voice("nope"), "unknown line rejected")
 	t.truthy(AudioServer.get_bus_index("AI") >= 0, "AI bus exists")
 	t.eq(audio._ai_voice_player.bus, "AI", "voice player on AI bus")

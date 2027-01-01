@@ -460,11 +460,13 @@ func take_damage(amount: float, _from_pos: Vector2) -> void:
 	if _dead:
 		return
 	health -= amount
+	_ai_voice("c04_robot_damaged")
 	_flash = 1.0
 	_play_sound("robot_hit")
 	_health_bar.size.x = 32.0 * clampf(health / max_health, 0.0, 1.0)
 	if health <= 0.0:
 		_dead = true
+		_ai_voice("c06_unit_lost")
 		if combat != null:
 			combat.on_robot_killed(self)
 		_play_sound("zap")
