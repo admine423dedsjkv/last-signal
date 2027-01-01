@@ -1,7 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://lastsignalhud"]
+[gd_scene load_steps=3 format=3 uid="uid://lastsignalhud"]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="2_minimap"]
+[ext_resource type="Script" path="res://scripts/ui/health_hud.gd" id="3_health"]
 
 [node name="HUD" type="CanvasLayer" groups=["hud"]]
 script = ExtResource("1_hud")
@@ -72,15 +73,27 @@ theme_override_font_sizes/font_size = 14
 text = "پازل‌های حل‌شده: 0/3"
 text_direction = 2
 
+[node name="HealthPanel" type="Control" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -220.0
+offset_top = 10.0
+offset_right = -12.0
+offset_bottom = 56.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("3_health")
+
 [node name="BatteryBar" type="ProgressBar" parent="."]
 visible = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -220.0
-offset_top = 12.0
+offset_top = 60.0
 offset_right = -12.0
-offset_bottom = 28.0
+offset_bottom = 76.0
 grow_horizontal = 0
 max_value = 100.0
 value = 100.0
@@ -91,9 +104,9 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -220.0
-offset_top = 36.0
+offset_top = 84.0
 offset_right = -12.0
-offset_bottom = 153.0
+offset_bottom = 201.0
 grow_horizontal = 0
 mouse_filter = 2
 script = ExtResource("2_minimap")
@@ -103,9 +116,9 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -220.0
-offset_top = 156.0
+offset_top = 204.0
 offset_right = -12.0
-offset_bottom = 176.0
+offset_bottom = 224.0
 grow_horizontal = 0
 theme_override_font_sizes/font_size = 12
 text = "کنترل مرکزی"
@@ -117,9 +130,9 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -220.0
-offset_top = 176.0
+offset_top = 224.0
 offset_right = -12.0
-offset_bottom = 194.0
+offset_bottom = 242.0
 grow_horizontal = 0
 theme_override_font_sizes/font_size = 11
 text = "● تو   ● دکل   ● دشمن (رادار)"

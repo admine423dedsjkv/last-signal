@@ -41,6 +41,8 @@ SUITES=(
 	test_persian_ui
 	test_pilot_cabin_props
 	test_team_docs
+	test_health_hud
+	test_inventory
 	retired/test_retired_manifest
 )
 

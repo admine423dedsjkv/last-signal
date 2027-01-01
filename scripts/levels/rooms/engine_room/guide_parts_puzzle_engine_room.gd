@@ -82,6 +82,7 @@ static func _fa_digit(n: int) -> String:
 
 func _on_part_collected(part: Node2D) -> void:
 	parts_found += 1
+	get_node("/root/Inventory").add("guide_" + str(part.get("part_key")), 1)
 	var found_fa := ""
 	for entry in PARTS:
 		if entry["key"] == part.get("part_key"):
