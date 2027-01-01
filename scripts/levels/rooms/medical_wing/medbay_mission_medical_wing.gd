@@ -483,6 +483,7 @@ func _on_panel_solved(mode: String) -> void:
 		# The panel only emits solved once the medicine is TAKEN.
 		_set_blur(Puzzles.BLUR_CLEAR)
 		stage = 1
+		get_node("/root/Inventory").add("medicine", 1)
 		_apply_objective()
 		_play_sound("chime")
 		var hud: CanvasLayer = _get_hud()

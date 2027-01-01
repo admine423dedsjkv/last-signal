@@ -505,6 +505,7 @@ func _on_panel_solved(mode: String) -> void:
 		_play_rhythm()
 	elif mode == "touchpad":
 		_gs.has_keycard = true
+		get_node("/root/Inventory").add("keycard", 1)
 		_gs.solve(3)
 		_refresh_board()
 		_open_vault()
