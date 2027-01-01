@@ -36,11 +36,12 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
-	# Props are built ALWAYS (not gated on standalone): in reassembly
+	# Floor + props are built ALWAYS (not gated on standalone): in reassembly
 	# the level reparents this room's children into itself, so the
 	# same props appear in the assembled level_01 and in standalone
 	# play (dual sync). TransmitConsole stays a direct child so it
 	# lands as a direct child of the level after flattening.
+	_build_floor()
 	_build_props()
 	if standalone:
 		_build_doors()
@@ -90,8 +91,75 @@ func _build_doors() -> void:
 		add_child(door)
 
 
+## Real SPLURT turf floor (2027-01-01): tile the room polygon with
+## 12.8-image-px cells (38.4 world px) whose centres sit inside the
+## floor polygon and outside the holes, on the CommandFloor layer
+## at z -5. Pattern from the BoxStation bridge crop: dark iron
+## checker main, plating border, red carpet centrepiece ringed by
+## blue carpet under the transmit console and holotable. Built
+## always, like the props, so the assembled level gets the same
+## floor via flatten reparenting (dual sync) — including the east
+## lobe, which the baked ShipMap crop never covered.
+func _build_floor() -> void:
+	var layer := Node2D.new()
+	layer.name = "CommandFloor"
+	layer.z_index = -5
+	add_child(layer)
+	var textures := {}
+	for key in PropsData.FLOOR_TEXTURES:
+		textures[key] = load(PropsData.FLOOR_TEXTURES[key])
+	var cell: float = PropsData.FLOOR_CELL_IMAGE
+	var bbox := room_bbox()
+	var origin := bbox.position / MAP_SCALE
+	var size := bbox.size / MAP_SCALE
+	var cols := int(ceil(size.x / cell))
+	var rows := int(ceil(size.y / cell))
+	var inside := {}
+	for row in range(rows):
+		for col in range(cols):
+			var centre := origin + Vector2((col + 0.5) * cell, (row + 0.5) * cell)
+			inside[Vector2i(col, row)] = _image_point_on_floor(centre)
+	var carpet: Rect2 = PropsData.FLOOR_CARPET_RECT
+	for row in range(rows):
+		for col in range(cols):
+			if not inside[Vector2i(col, row)]:
+				continue
+			var centre := origin + Vector2((col + 0.5) * cell, (row + 0.5) * cell)
+			var border := false
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if not inside.get(Vector2i(col, row) + d, false):
+					border = true
+			var key := "dark" if (col + row) % 2 == 0 else "darkfull"
+			if carpet.has_point(centre):
+				key = "carpet_red"
+			elif carpet.grow(cell).has_point(centre):
+				key = "carpet_blue"
+			elif border:
+				key = "plating"
+			var tile := Sprite2D.new()
+			tile.name = "Floor_%d_%d" % [col, row]
+			tile.texture = textures[key]
+			tile.position = centre * MAP_SCALE
+			tile.scale = Vector2.ONE * PropsData.PROP_SCALE
+			layer.add_child(tile)
+
+
+func _image_point_on_floor(image_pos: Vector2) -> bool:
+	var world := image_pos * MAP_SCALE
+	var on_floor := false
+	for poly in MapData.floor_polygons():
+		if Geometry2D.is_point_in_polygon(world, poly):
+			on_floor = true
+	if not on_floor:
+		return false
+	for poly in MapData.hole_polygons():
+		if Geometry2D.is_point_in_polygon(world, poly):
+			return false
+	return true
+
+
 ## Furnish the room from command_props_data_command_center.gd
-## (SPLURT sprites, scale 0.6 like the medbay clinic props): solid
+## (SPLURT sprites, scale 1.2): solid
 ## props are StaticBody2D + rect shape as direct children, decor
 ## sprites go on the CommandProps layer at z -1, and consoles with a
 ## message (or the transmit flag) get this room's own console script

@@ -49,8 +49,10 @@ func _inside_floor(image_pos: Vector2) -> bool:
 
 func _run() -> void:
 	# --- Data-level checks (no scene) ---
-	_check(PropsData.PROPS.size() >= 14,
-		"at least 14 prop placements (got %d)" % PropsData.PROPS.size())
+	_check(PropsData.PROPS.size() >= 75,
+		"at least 75 prop placements (got %d)" % PropsData.PROPS.size())
+	_check(PropsData.PROP_SCALE >= 1.2,
+		"prop scale at least 1.2 (got %s)" % PropsData.PROP_SCALE)
 	var textures := {}
 	var transmit_entries := 0
 	for prop in PropsData.PROPS:
@@ -84,6 +86,13 @@ func _run() -> void:
 			if shape_node != null and shape_node.shape is RectangleShape2D:
 				var size: Vector2 = (shape_node.shape as RectangleShape2D).size
 				solid_rects.append(Rect2(child.position - size / 2.0, size))
+	var floor_layer: Node2D = room.get_node_or_null("CommandFloor")
+	_check(floor_layer != null, "CommandFloor layer exists standalone")
+	var floor_tiles := floor_layer.get_child_count() if floor_layer != null else 0
+	_check(floor_tiles > 80,
+		"floor tiles > 80 standalone (got %d)" % floor_tiles)
+	_check(floor_layer != null and floor_layer.z_index == -5,
+		"floor layer at z -5")
 	var decor_layer: Node2D = room.get_node_or_null("CommandProps")
 	_check(decor_layer != null, "CommandProps decor layer exists")
 	var decor_nodes := decor_layer.get_child_count() if decor_layer != null else 0
@@ -135,4 +144,7 @@ func _run() -> void:
 			level_props += 1
 	_check(level_props >= 10,
 		"solid props present in assembled level (got %d Prop_* nodes)" % level_props)
+	var level_floor: Node2D = level.get_node_or_null("CommandFloor")
+	_check(level_floor != null and level_floor.get_child_count() > 80,
+		"floor present in assembled level (got %d tiles)" % (level_floor.get_child_count() if level_floor != null else 0))
 	level.queue_free()

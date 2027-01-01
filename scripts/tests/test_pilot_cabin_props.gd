@@ -42,7 +42,10 @@ func _prop_nodes(room: Node) -> Array:
 
 func _initialize() -> void:
 	# --- data sanity ---
-	_check(PropsData.PROPS.size() >= 12, "at least 12 prop placements (%d)" % PropsData.PROPS.size())
+	_check(PropsData.PROPS.size() >= 85, "at least 85 prop placements (%d)" % PropsData.PROPS.size())
+	_check(absf(PropsData.PROP_SCALE - 1.2) < 0.001, "prop scale is 1.2")
+	for zone in PropsData.FLOOR_TEXTURES:
+		_check(load(PropsData.FLOOR_TEXTURES[zone]) != null, "floor texture loads: " + zone)
 	var textures := {}
 	for entry in PropsData.PROPS:
 		textures[entry["texture"]] = true
@@ -59,6 +62,12 @@ func _initialize() -> void:
 	var nodes := _prop_nodes(room)
 	_check(nodes.size() == PropsData.PROPS.size(),
 		"standalone prop count %d == data %d" % [nodes.size(), PropsData.PROPS.size()])
+	var floor_layer: Node = room.get_node_or_null("PilotFloor")
+	_check(floor_layer != null, "standalone floor layer exists")
+	if floor_layer != null:
+		_check(floor_layer.get_child_count() > 100,
+			"standalone floor tiles > 100 (%d)" % floor_layer.get_child_count())
+		_check(floor_layer.z_index == -5, "floor layer z is -5")
 
 	# --- positions inside floor, spawn clear of solids ---
 	var polys: Array = MapData.floor_polygons()
@@ -76,6 +85,11 @@ func _initialize() -> void:
 				if child is CollisionShape2D and child.shape is RectangleShape2D:
 					var rect := Rect2(node.global_position - child.shape.size / 2.0, child.shape.size)
 					_check(not rect.has_point(spawn), "spawn clear of " + String(node.name))
+					var door_world := Vector2(279, 345) * MapData.MAP_SCALE
+					_check(not rect.has_point(door_world), "door clear of " + String(node.name))
+					var path_rect := Rect2(Vector2(170, 336) * MapData.MAP_SCALE,
+						Vector2(110, 26) * MapData.MAP_SCALE)
+					_check(not rect.intersects(path_rect), "spawn-door path clear of " + String(node.name))
 
 	# --- interactables with Persian messages ---
 	var interactables: Array = []
@@ -101,6 +115,9 @@ func _initialize() -> void:
 	_check(plain.standalone == false, "plain room is not standalone")
 	_check(_prop_nodes(plain).size() == PropsData.PROPS.size(),
 		"assembled-form prop count matches data")
+	var plain_floor: Node = plain.get_node_or_null("PilotFloor")
+	_check(plain_floor != null and plain_floor.get_child_count() > 100,
+		"assembled-form floor tiles > 100 (%d)" % (plain_floor.get_child_count() if plain_floor != null else 0))
 	plain.queue_free()
 
 	print("Results: %d passed, %d failed" % [_passed, _failed])

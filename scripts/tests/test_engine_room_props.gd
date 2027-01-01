@@ -37,7 +37,8 @@ func _inside_floor(image_pos: Vector2) -> bool:
 
 func _initialize() -> void:
 	# --- data checks ---
-	_check(PropsData.PROPS.size() >= 14, "at least 14 prop placements (%d)" % PropsData.PROPS.size())
+	_check(PropsData.PROPS.size() >= 65, "at least 65 prop placements (%d)" % PropsData.PROPS.size())
+	_check(PropsData.PROP_SCALE == 1.2, "prop scale is 1.2 (SS13 tile parity)")
 	var textures := {}
 	var consoles := 0
 	var half_cell: float = PropsData.CELL * PropsData.PROP_SCALE * 0.5
@@ -67,6 +68,18 @@ func _initialize() -> void:
 	await process_frame
 	var layer: Node = room.get_node_or_null("EngineProps")
 	_check(layer != null, "EngineProps layer built without standalone")
+	var floor_layer: Node = room.get_node_or_null("EngineFloor")
+	_check(floor_layer != null, "EngineFloor layer built without standalone")
+	if floor_layer != null:
+		_check(floor_layer.get_child_count() > 80,
+			"floor tile count > 80 (%d)" % floor_layer.get_child_count())
+		var spawn_world: Vector2 = MapData.SPAWN_IMAGE * MapData.MAP_SCALE
+		var cell_world: float = PropsData.FLOOR_CELL_IMAGE * MapData.MAP_SCALE
+		var spawn_covered := false
+		for tile in floor_layer.get_children():
+			if (tile as Node2D).position.distance_to(spawn_world) < cell_world:
+				spawn_covered = true
+		_check(spawn_covered, "floor tiles cover the spawn cell")
 	var built := 0
 	var live_consoles := 0
 	for child in room.get_children():

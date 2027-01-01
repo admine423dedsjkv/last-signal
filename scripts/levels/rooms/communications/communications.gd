@@ -36,6 +36,7 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
+	_build_floor()
 	_build_props()
 	if standalone:
 		_build_doors()
@@ -83,6 +84,72 @@ func _build_doors() -> void:
 		door.scale = Vector2.ONE * MAP_SCALE
 		door.rotation_degrees = float(door_data["rot"])
 		add_child(door)
+
+
+## Floor (2027-01-01): real SPLURT turf tiles adapted from the
+## BoxStation tcommsat crop (dark telecomms iron + circuit
+## mainframe accents). Cell 12.8 image px (38.4 world px); a tile
+## is placed where its centre is inside the floor polygon, so the
+## whole room incl. the east alcove is floored. Built
+## UNCONDITIONALLY (dual sync, like the props). z -5 under decor.
+const FLOOR_CELL_IMAGE := 12.8
+const FLOOR_TILES := {
+	"dark": "res://assets/sprites/communications/floor_dark.png",
+	"dark2": "res://assets/sprites/communications/floor_dark2.png",
+	"circuit": "res://assets/sprites/communications/floor_circuit.png",
+	"circuit_red": "res://assets/sprites/communications/floor_circuit_red.png",
+	"plating": "res://assets/sprites/communications/floor_plating.png",
+}
+
+
+func _build_floor() -> void:
+	var layer := Node2D.new()
+	layer.name = "CommsFloor"
+	layer.z_index = -5
+	add_child(layer)
+	var textures := {}
+	for key in FLOOR_TILES:
+		textures[key] = load(FLOOR_TILES[key])
+	var bbox := room_bbox()
+	var lo := bbox.position / MAP_SCALE
+	var hi := bbox.end / MAP_SCALE
+	var polys: Array = []
+	for poly in MapData.floor_polygons():
+		var image_poly := PackedVector2Array()
+		for p in poly:
+			image_poly.append(p / MAP_SCALE)
+		polys.append(image_poly)
+	var row := 0
+	var y := lo.y + FLOOR_CELL_IMAGE * 0.5
+	while y < hi.y:
+		var col := 0
+		var x := lo.x + FLOOR_CELL_IMAGE * 0.5
+		while x < hi.x:
+			var centre := Vector2(x, y)
+			var inside := false
+			for image_poly in polys:
+				if Geometry2D.is_point_in_polygon(centre, image_poly):
+					inside = true
+					break
+			if inside:
+				var tile := Sprite2D.new()
+				# Circuit mainframe accents under the machine banks
+				# (north row + east alcove), dark iron elsewhere.
+				if x > 1195.0 and (col + row) % 2 == 0:
+					tile.texture = textures["circuit_red"]
+				elif y < 318.0 and (col + row) % 3 == 0:
+					tile.texture = textures["circuit"]
+				elif (col + row) % 2 == 0:
+					tile.texture = textures["dark"]
+				else:
+					tile.texture = textures["dark2"]
+				tile.position = centre * MAP_SCALE
+				tile.scale = Vector2.ONE * (FLOOR_CELL_IMAGE * MAP_SCALE / 32.0)
+				layer.add_child(tile)
+			col += 1
+			x += FLOOR_CELL_IMAGE
+		row += 1
+		y += FLOOR_CELL_IMAGE
 
 
 ## Furnishing (2027-01-01): telecomms machines, consoles and chairs

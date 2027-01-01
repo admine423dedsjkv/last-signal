@@ -41,7 +41,7 @@ func _inside_floor(image_pos: Vector2) -> bool:
 
 func _run() -> void:
 	var props: Array = PropsData.PROPS
-	check(props.size() >= 14, "at least 14 prop placements (got %d)" % props.size())
+	check(props.size() >= 55, "at least 55 prop placements (got %d)" % props.size())
 
 	var textures := {}
 	var interactables := 0
@@ -77,6 +77,8 @@ func _run() -> void:
 					check(String(child.get("message")) != "", "console %s has a message" % child.name)
 			elif child.name == "CommsProps":
 				built += child.get_child_count()
+			elif child.name == "CommsFloor":
+				check(child.get_child_count() > 60, "room standalone=%s floor tiles > 60 (got %d)" % [standalone, child.get_child_count()])
 		check(built == props.size(), "room standalone=%s builds all %d props (got %d)" % [standalone, props.size(), built])
 		check(consoles == interactables, "room standalone=%s has %d interactable consoles" % [standalone, interactables])
 		root.remove_child(room)

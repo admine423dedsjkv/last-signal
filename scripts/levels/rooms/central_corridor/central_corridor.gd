@@ -36,10 +36,12 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
-	# Props build unconditionally (not gated on standalone): the
-	# reassembly level instances this room, reparents its children
-	# and frees the room node, so the same props appear in the
-	# assembled level_01 and in standalone play (dual sync).
+	# Floor + props build unconditionally (not gated on standalone):
+	# the reassembly level instances this room, reparents its
+	# children and frees the room node, so the same floor and props
+	# appear in the assembled level_01 and in standalone play
+	# (dual sync).
+	_build_floor()
 	_build_props()
 	if standalone:
 		_build_doors()
@@ -89,13 +91,100 @@ func _build_doors() -> void:
 		add_child(door)
 
 
+## Corridor floor (2027-01-01 upgrade, adapted from the BoxStation
+## primary central hallway): SPLURT iron turf tiles on a 12.8
+## image-px grid, centres inside the floor polygon and outside the
+## hole islands, z -5 so the whole corridor is floored (no dark
+## void). Checker of iron/large tiles, plating on border tiles,
+## a dark spine lane along the corridor arms with trimline decals
+## (z -4) guiding the walk lanes, like the SS13 hallway trimlines.
+func _build_floor() -> void:
+	var layer := Node2D.new()
+	layer.name = "CorridorFloor"
+	layer.z_index = -5
+	add_child(layer)
+	var trim_layer := Node2D.new()
+	trim_layer.name = "CorridorTrim"
+	trim_layer.z_index = -4
+	add_child(trim_layer)
+	var textures := {}
+	for key in PropsData.FLOOR_TEXTURES:
+		textures[key] = load(PropsData.FLOOR_TEXTURES[key])
+	var bbox := room_bbox()
+	var cell: float = PropsData.FLOOR_CELL * MAP_SCALE
+	var col := 0
+	var x := bbox.position.x + cell * 0.5
+	while x < bbox.end.x:
+		var row := 0
+		var y := bbox.position.y + cell * 0.5
+		while y < bbox.end.y:
+			var centre := Vector2(x, y)
+			if _is_floor_point(centre):
+				var img := centre / MAP_SCALE
+				var kind := "iron" if (col + row) % 2 == 0 else "large"
+				if _is_spine_point(img):
+					kind = "dark"
+				elif not _is_floor_point(centre + Vector2(cell, 0)) \
+						or not _is_floor_point(centre - Vector2(cell, 0)) \
+						or not _is_floor_point(centre + Vector2(0, cell)) \
+						or not _is_floor_point(centre - Vector2(0, cell)):
+					kind = "plating"
+				var tile := Sprite2D.new()
+				tile.name = "Floor_%d_%d" % [col, row]
+				tile.texture = textures[kind]
+				tile.position = centre
+				tile.scale = Vector2.ONE * PropsData.PROP_SCALE
+				layer.add_child(tile)
+				if _is_trim_point(img):
+					var trim := Sprite2D.new()
+					trim.name = "Trim_%d_%d" % [col, row]
+					trim.texture = textures["trimline"]
+					trim.position = centre
+					trim.scale = Vector2.ONE * PropsData.PROP_SCALE
+					trim_layer.add_child(trim)
+			y += cell
+			row += 1
+		x += cell
+		col += 1
+
+
+func _is_floor_point(world: Vector2) -> bool:
+	var inside := false
+	for poly in MapData.floor_polygons():
+		if Geometry2D.is_point_in_polygon(world, poly):
+			inside = true
+	if not inside:
+		return false
+	for poly in MapData.hole_polygons():
+		if Geometry2D.is_point_in_polygon(world, poly):
+			return false
+	return true
+
+
+## Dark spine lane (image px): the horizontal arm band plus the
+## north and south lobe spines.
+func _is_spine_point(img: Vector2) -> bool:
+	if img.y >= 338.0 and img.y <= 362.0 and img.x >= 300.0:
+		return true
+	if img.x >= 650.0 and img.x <= 678.0 and img.y < 338.0:
+		return true
+	if img.x >= 638.0 and img.x <= 666.0 and img.y > 362.0:
+		return true
+	return false
+
+
+## Trimline decals run along the south edge of the spine lane.
+func _is_trim_point(img: Vector2) -> bool:
+	return img.y >= 362.0 and img.y < 374.8 and img.x >= 300.0
+
+
 ## Corridor furnishing (2027-01-01): benches, plants, lockers, crates,
 ## signs, an info console and a vending machine from the SPLURT art
 ## library. Data + placement rules live in
 ## corridor_props_data_central_corridor.gd; every prop hugs a wall or
 ## corner so the hub's door walk lanes and spawn stay clear. Solid
 ## props follow the medbay precedent (StaticBody2D + rect shape,
-## sprite scale 0.6); decor sits on a z -1 layer. Props with a
+## sprite scale 1.2); decor sits on a z -1 layer. Props with a
 ## Persian message become interactables (this room's own console
 ## copy) in the "interactable" group the wiring already handles.
 func _build_props() -> void:

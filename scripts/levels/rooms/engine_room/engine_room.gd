@@ -36,6 +36,7 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
+	_build_floor()
 	_build_props()
 	if standalone:
 		_build_doors()
@@ -85,11 +86,70 @@ func _build_doors() -> void:
 		add_child(door)
 
 
+## Floor (2027-01-01 upgrade): real SPLURT turf sprites tiled over the
+## whole floor polygon, adapted from the BoxStation engineering crop
+## (plating/engine turf, dark border, hazard-trim ring around the
+## supermatter). Built UNCONDITIONALLY like the props (dual sync:
+## standalone + reassembled level_01 via child reparenting). One tile
+## = 12.8 image px = 38.4 world px; a 32px turf sprite at scale 1.2
+## covers exactly one cell. z -5, under props (-1) and actors.
+func _build_floor() -> void:
+	var layer := Node2D.new()
+	layer.name = "EngineFloor"
+	layer.z_index = -5
+	add_child(layer)
+	var textures := {}
+	for key in PropsData.FLOOR_TEXTURES:
+		textures[key] = load(PropsData.FLOOR_TEXTURES[key])
+	var polys := MapData.floor_polygons()
+	var bbox := room_bbox()
+	var cell_world: float = PropsData.FLOOR_CELL_IMAGE * MAP_SCALE
+	var sm_world: Vector2 = PropsData.SUPERMATTER_POS * MAP_SCALE
+	var col := 0
+	var x: float = bbox.position.x + cell_world * 0.5
+	while x < bbox.end.x:
+		var row := 0
+		var y: float = bbox.position.y + cell_world * 0.5
+		while y < bbox.end.y:
+			var centre := Vector2(x, y)
+			if _point_in_floor(centre, polys):
+				var key := "engine"
+				if col % 4 == 3 or row % 4 == 3:
+					key = "plating"
+				if (col + row) % 7 == 0:
+					key = "large"
+				var dist_sm: float = centre.distance_to(sm_world) / MAP_SCALE
+				if dist_sm > 34.0 and dist_sm < 43.0 and (col + row) % 2 == 0:
+					key = "hazard"
+				if not _point_in_floor(centre + Vector2(cell_world, 0), polys) \
+						or not _point_in_floor(centre - Vector2(cell_world, 0), polys) \
+						or not _point_in_floor(centre + Vector2(0, cell_world), polys) \
+						or not _point_in_floor(centre - Vector2(0, cell_world), polys):
+					key = "dark"
+				var tile := Sprite2D.new()
+				tile.name = "Floor_%d_%d" % [col, row]
+				tile.texture = textures[key]
+				tile.position = centre
+				tile.scale = Vector2.ONE * PropsData.PROP_SCALE
+				layer.add_child(tile)
+			y += cell_world
+			row += 1
+		x += cell_world
+		col += 1
+
+
+func _point_in_floor(world_pos: Vector2, polys: Array) -> bool:
+	for poly in polys:
+		if Geometry2D.is_point_in_polygon(world_pos, poly):
+			return true
+	return false
+
+
 ## Furnishing (2027-01-01): SPLURT props from engine_props_data, built
 ## UNCONDITIONALLY so the room is furnished both standalone and in the
 ## reassembled level_01 (which reparents room children, then frees the
 ## room node — props carry over, dual sync). Solid props follow the
-## medbay precedent (StaticBody2D + cell rect, scale 0.6); decor sits
+## SS13 tile parity (StaticBody2D + cell rect, scale 1.2); decor sits
 ## on a z -1 layer; consoles are this room's own interactable copy.
 func _build_props() -> void:
 	var s: float = PropsData.PROP_SCALE

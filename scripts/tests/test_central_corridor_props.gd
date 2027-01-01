@@ -43,8 +43,12 @@ func assert_true(value: bool, label: String) -> void:
 
 func run_tests() -> void:
 	# --- Data sanity ---
-	assert_true(PropsData.PROPS.size() >= 16,
-		"at least 16 prop placements (%d)" % PropsData.PROPS.size())
+	assert_true(PropsData.PROPS.size() >= 65,
+		"at least 65 prop placements (%d)" % PropsData.PROPS.size())
+	assert_true(PropsData.PROP_SCALE >= 1.2,
+		"prop scale at least 1.2 (%s)" % PropsData.PROP_SCALE)
+	for path in PropsData.FLOOR_TEXTURES.values():
+		assert_true(ResourceLoader.exists(path), "floor texture exists: " + path)
 	var textures := {}
 	var interactables := 0
 	for prop in PropsData.PROPS:
@@ -126,4 +130,36 @@ func run_tests() -> void:
 			var rect := Rect2(pos - Vector2(half, half), Vector2(half, half) * 2.0)
 			assert_true(not rect.has_point(point),
 				"spawn/door clear of solid prop: " + prop["key"])
+	# --- Floor: turf tiles cover the corridor (no dark void) ---
+	var floor_layer := room.get_node_or_null("CorridorFloor")
+	assert_true(floor_layer != null, "floor layer built")
+	var tile_count := 0
+	var tiles_with_texture := 0
+	if floor_layer != null:
+		assert_true(floor_layer.z_index == -5, "floor layer z -5")
+		for tile in floor_layer.get_children():
+			tile_count += 1
+			if tile is Sprite2D and tile.texture != null:
+				tiles_with_texture += 1
+			assert_true(_point_on_floor(tile.position, floor_polys, hole_polys),
+				"floor tile centre on floor: " + tile.name)
+	assert_true(tile_count > 150, "floor tiles > 150 (%d)" % tile_count)
+	assert_true(tiles_with_texture == tile_count,
+		"all floor tiles have textures (%d/%d)" % [tiles_with_texture, tile_count])
+	var trim_layer := room.get_node_or_null("CorridorTrim")
+	assert_true(trim_layer != null and trim_layer.get_child_count() > 10,
+		"trimline decals built (%d)" % (trim_layer.get_child_count() if trim_layer != null else 0))
 	room.queue_free()
+
+
+func _point_on_floor(point: Vector2, floor_polys: Array, hole_polys: Array) -> bool:
+	var inside := false
+	for poly in floor_polys:
+		if Geometry2D.is_point_in_polygon(point, poly):
+			inside = true
+	if not inside:
+		return false
+	for poly in hole_polys:
+		if Geometry2D.is_point_in_polygon(point, poly):
+			return false
+	return true
