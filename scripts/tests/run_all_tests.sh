@@ -37,6 +37,7 @@ SUITES=(
 	test_central_corridor_props
 	test_central_corridor_patrol
 	test_enemy_difficulty
+	test_room_patrols
 	test_ai_voice
 	test_command_center_props
 	test_communications_props

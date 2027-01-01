@@ -47,6 +47,12 @@ func run_tests() -> void:
 	t.truthy(files.has(
 		"res://scripts/levels/rooms/central_corridor/enemy_variant_data_central_corridor.gd"),
 		"central_corridor variant data present")
+	# Director msg 1626: EVERY room has its own patrol variant.
+	for room_key in ["medical_wing", "central_corridor", "engine_room",
+			"laboratory", "pilot_cabin", "communications",
+			"command_center"]:
+		t.truthy(files.has("res://scripts/levels/rooms/%s/enemy_variant_data_%s.gd"
+			% [room_key, room_key]), room_key + " variant data present")
 
 	for path in files:
 		var data = load(path)
@@ -60,13 +66,24 @@ func run_tests() -> void:
 		t.truthy(str(v["special_power"]) != "", "one special power")
 		t.truthy(str(v["limitation"]) != "", "one exploitable limitation")
 
+		# Inert variant (commander, mission 5): zero speed/damage/
+		# vision by design (03 §6 decision 10); assert inertness
+		# instead of the active bands. Caps still apply above all.
+		var inert := str(v["special_power"]) == "none_inert"
+		if inert:
+			t.eq(float(v["speed"]), 0.0, "inert: speed 0")
+			t.eq(float(v["damage"]), 0.0, "inert: damage 0")
+			t.eq(float(v["vision_range"]), 0.0, "inert: vision 0")
+
 		# General caps (04 §5.2): player health 100, speed 200.
 		t.lte(float(v["damage"]), 12.0, "damage per hit <= 12")
-		t.gte(float(v["damage"]), 6.0, "damage per hit >= 6")
+		if not inert:
+			t.gte(float(v["damage"]), 6.0, "damage per hit >= 6")
 		t.gte(float(v["telegraph_time"]), 0.45, "telegraph >= 0.45s")
 		t.lte(float(v["telegraph_time"]), 0.8, "telegraph <= 0.8s")
 		t.lte(float(v["speed"]), 150.0, "robot speed <= 150 (75% of player)")
-		t.gte(float(v["speed"]), 90.0, "robot speed >= 90")
+		if not inert:
+			t.gte(float(v["speed"]), 90.0, "robot speed >= 90")
 		t.lte(float(v["bolt_speed"]), 450.0, "bolt speed <= 450")
 		t.lte(float(v["vision_range"]), 430.0, "vision range <= 430")
 		t.gte(float(v["attack_range_min"]), 60.0, "attack range min >= 60")
