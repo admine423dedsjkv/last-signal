@@ -46,6 +46,8 @@ SUITES=(
 	test_pilot_cabin_props
 	test_team_docs
 	test_unified_game
+	test_health_hud
+	test_inventory
 	retired/test_retired_manifest
 )
 

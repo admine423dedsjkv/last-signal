@@ -12,6 +12,7 @@ extends CanvasLayer
 @onready var puzzles_label: Label = $PuzzlesLabel
 @onready var objective_label: Label = $ObjectiveLabel
 @onready var battery_bar: ProgressBar = $BatteryBar
+@onready var health_panel: Control = $HealthPanel
 @onready var inventory_label: Label = $InventoryLabel
 @onready var message_timer: Timer = $MessageTimer
 @onready var flash_rect: ColorRect = $FlashRect
@@ -82,6 +83,12 @@ func _show_hint(text: String) -> void:
 
 func _on_hint_timer_timeout() -> void:
 	_show_hint(_stage_hint)
+
+
+## Player health (director instruction 2027-01-01): beautiful
+## top-right panel; combat systems forward health here every frame.
+func set_health(value: float, maximum: float) -> void:
+	health_panel.set_health(value, maximum)
 
 
 var _last_battery_step: int = -1

@@ -464,6 +464,10 @@ func _hud_text(text: String, at: Vector2, size: int,
 
 
 func _update_hud() -> void:
+	# Top-right health panel on the shared HUD (director 2027-01-01).
+	var hud: Node = get_tree().get_first_node_in_group("hud")
+	if hud != null and hud.has_method("set_health"):
+		hud.set_health(player_health, max_player_health)
 	if _health_fill == null:
 		return
 	_health_fill.size.x = 128.0 * clampf(

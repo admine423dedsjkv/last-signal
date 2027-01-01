@@ -242,6 +242,7 @@ func _update_battery(delta: float) -> void:
 
 func add_item(item_id: String, amount: int, battery_restore: float) -> void:
 	inventory[item_id] = int(inventory.get(item_id, 0)) + amount
+	get_node("/root/Inventory").add(item_id, amount)
 	if battery_restore > 0.0:
 		battery = minf(max_battery, battery + battery_restore)
 	_update_inventory_hud()
@@ -253,6 +254,7 @@ func remove_item(item_id: String, amount: int) -> void:
 		inventory.erase(item_id)
 	else:
 		inventory[item_id] = count
+	get_node("/root/Inventory").remove(item_id, amount)
 	_update_inventory_hud()
 
 

@@ -355,6 +355,9 @@ func _show_missing_parts() -> void:
 ## All parts installed: wake up, thank the player, start following.
 func _activate() -> void:
 	activated = true
+	# Parts are installed in the robot now: they leave the backpack.
+	for part_id in ["guide_battery", "guide_processor", "guide_servo"]:
+		get_node("/root/Inventory").remove(part_id, 1)
 	_refresh_power_state()
 	guide_activated.emit()
 	_lines = ACTIVATION_LINES.duplicate()
