@@ -34,6 +34,8 @@ SUITES=(
 	test_anim_multidir
 	test_sprites
 	test_central_corridor_props
+	test_central_corridor_patrol
+	test_enemy_difficulty
 	test_command_center_props
 	test_communications_props
 	test_engine_room_props
