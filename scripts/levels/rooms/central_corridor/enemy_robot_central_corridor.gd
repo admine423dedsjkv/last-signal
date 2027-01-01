@@ -45,6 +45,7 @@ var _scan_left: float = 0.0
 var _last_seen_pos: Vector2 = Vector2.ZERO
 var _lose_left: float = 0.0
 var _lock_time: float = 0.0
+var _voice_seen_once := false
 var _attack_timer: float = 0.0
 var _telegraph: float = 0.0
 var _telegraph_total: float = float(VariantData.VARIANT["telegraph_time"])
@@ -249,6 +250,8 @@ func _update_state(delta: float, visible: bool) -> void:
 			_state = State.CHASE
 			_lock_time = 0.0
 			_play_sound("warning")
+			_ai_voice("c02_stop" if _voice_seen_once else "c01_carrier_seen")
+			_voice_seen_once = true
 		_last_seen_pos = _player.global_position
 		_lose_left = float(VariantData.VARIANT["lose_player_time"])
 		_lock_time += delta
@@ -258,6 +261,7 @@ func _update_state(delta: float, visible: bool) -> void:
 		_lose_left -= delta
 		if _lose_left <= 0.0:
 			_state = State.RETURN
+			_ai_voice("c03_lost_sight")
 			if brain != null:
 				brain.resume_nearest(global_position)
 	elif _state == State.RETURN:
@@ -510,3 +514,9 @@ static func sector8(v: Vector2) -> String:
 	if idx < 0:
 		idx += 8
 	return names[idx]
+
+## AI robotic voice line via AudioManager (AI bus, cooldown there).
+func _ai_voice(line: String) -> void:
+	var audio: Node = get_tree().get_first_node_in_group("audio")
+	if audio != null and audio.has_method("play_ai_voice"):
+		audio.play_ai_voice(line)

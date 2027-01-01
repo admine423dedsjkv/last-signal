@@ -138,7 +138,12 @@ func damage_player(amount: float) -> void:
 	if _player != null and _player.global_position.distance_to(spawn_point()) \
 			<= float(VariantData.VARIANT["safe_zone_radius"]):
 		return
+	var _prev_health := player_health
 	player_health = maxf(player_health - amount, 0.0)
+	if _prev_health > 30.0 and player_health <= 30.0 and player_health > 0.0:
+		var _audio: Node = get_tree().get_first_node_in_group("audio")
+		if _audio != null and _audio.has_method("play_ai_voice"):
+			_audio.play_ai_voice("c08_low_health")
 	damage_taken += amount
 	_invulnerable_left = float(VariantData.VARIANT["invulnerability_time"])
 	play_combat_sound("hurt")

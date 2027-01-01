@@ -31,6 +31,9 @@ const DEBRIS_SCRIPT: Script = preload(
 
 var max_health: float = 60.0
 var health: float = 60.0
+var _voice_aggro := false
+var _voice_seen_once := false
+var _voice_retreat_said := false
 var speed: float = 128.0
 ## Shared adaptive brain, injected by CombatSystem.
 var brain: RefCounted = null
@@ -395,7 +398,14 @@ func _combat_move(delta: float) -> Vector2:
 	var to_player := _player.global_position - global_position
 	var dist := to_player.length()
 	if dist > 560.0:
+		if _voice_aggro:
+			_voice_aggro = false
+			_ai_voice("c03_lost_sight")
 		return Vector2.ZERO  # idle until the player comes close
+	if not _voice_aggro:
+		_voice_aggro = true
+		_ai_voice("c02_stop" if _voice_seen_once else "c01_carrier_seen")
+		_voice_seen_once = true
 	var dir := to_player.normalized()
 	var want_range := 210.0
 	if brain != null:
@@ -531,6 +541,10 @@ func take_damage(amount: float, from_pos: Vector2) -> void:
 	if _dead:
 		return
 	health -= amount
+	if not _voice_retreat_said and health > 0.0 \
+			and health <= max_health * 0.3:
+		_voice_retreat_said = true
+		_ai_voice("c05_retreat")
 	_flash = 1.0
 	_flinch = 1.0
 	_knockback += (global_position - from_pos).normalized() * 190.0
@@ -559,3 +573,9 @@ func _play_sound(sound_name: String) -> void:
 	var audio: Node = get_tree().get_first_node_in_group("audio")
 	if audio != null and audio.has_method("play"):
 		audio.play(sound_name)
+
+## AI robotic voice line via AudioManager (AI bus, cooldown there).
+func _ai_voice(line: String) -> void:
+	var audio: Node = get_tree().get_first_node_in_group("audio")
+	if audio != null and audio.has_method("play_ai_voice"):
+		audio.play_ai_voice(line)

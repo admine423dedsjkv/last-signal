@@ -23,6 +23,12 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("pause"):
+		# Esc belongs to an open modal panel (destiny board / puzzle
+		# panel): it closes the panel itself; pause must not also
+		# open on the same press (playtest fix 2027-01-01).
+		for panel in get_tree().get_nodes_in_group("modal_panel"):
+			if panel is CanvasItem and (panel as CanvasItem).visible:
+				return
 		# Esc closes the help overlay first; only a second Esc resumes.
 		if help_screen.is_help_visible():
 			_play_click()

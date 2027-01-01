@@ -154,6 +154,9 @@ func _on_interacted(node: Node) -> void:
 func _on_transmit_console() -> void:
 	var hud: CanvasLayer = _get_hud()
 	if _mission.try_transmit():
+		var _voice: Node = _root.get_tree().get_first_node_in_group("audio")
+		if _voice != null and _voice.has_method("play_ai_voice"):
+			_voice.play_ai_voice("final_warning", true)
 		_play_sound("fanfare")
 		var console: Node2D = _root.get_node_or_null("TransmitConsole")
 		if console != null:

@@ -37,6 +37,7 @@ SUITES=(
 	test_central_corridor_props
 	test_central_corridor_patrol
 	test_enemy_difficulty
+	test_ai_voice
 	test_command_center_props
 	test_communications_props
 	test_engine_room_props
@@ -44,6 +45,7 @@ SUITES=(
 	test_persian_ui
 	test_pilot_cabin_props
 	test_team_docs
+	test_unified_game
 	retired/test_retired_manifest
 )
 

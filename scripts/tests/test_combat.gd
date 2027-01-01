@@ -8,7 +8,10 @@ extends SceneTree
 ## and COMBAT TEST PASS on success.
 
 func _initialize() -> void:
-	var main: Node = load("res://scenes/main.tscn").instantiate()
+	# Armed combat lives in the reference level_01 (the shipped game is
+	# the reassembled room level with the corridor patrol; see
+	# test_unified_game / test_central_corridor_patrol).
+	var main: Node = load("res://scenes/levels/level_01.tscn").instantiate()
 	root.add_child(main)
 	for i in 40:
 		await process_frame

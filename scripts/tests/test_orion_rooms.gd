@@ -206,8 +206,8 @@ func test_room_scenes_load() -> bool:
 			assert_true(floor2 != null and floor2.get_child_count() == 525, "room has baked MedbayFloor (525): " + key)
 		else:
 			assert_true(room.get_node_or_null("LabBlock") == null and room.get_node_or_null("MedbayFloor") == null, "room has no block floor: " + key)
-		assert_true(room.find_child("LabWalls", true, false) == null and room.find_child("MedbayClinicWalls", true, false) == null, "room builds no block walls in reassembly mode: " + key)
-		assert_true(room.find_child("LabProps", true, false) == null and room.find_child("MedbayProps", true, false) == null, "room builds no props in reassembly mode: " + key)
+		assert_true((key != "laboratory" or room.find_child("LabWalls", true, false) != null) and (key != "medical_wing" or room.find_child("MedbayClinicWalls", true, false) != null), "clinic/lab block walls build unconditionally (dual sync): " + key)
+		assert_true((key != "laboratory" or room.find_child("LabProps", true, false) != null) and (key != "medical_wing" or room.find_child("MedbayProps", true, false) != null), "clinic/lab props build unconditionally (dual sync): " + key)
 		assert_true(room.find_child("AutoDoor*", true, false) == null, "room builds no doors in reassembly mode: " + key)
 		room.queue_free()
 		await process_frame
@@ -305,8 +305,8 @@ func test_reassembly_loads() -> bool:
 		if child.name == "ShipMap":
 			shipmaps += 1
 	assert_eq(shipmaps, 1, "reassembly has exactly one ShipMap")
-	assert_true(level.get_node_or_null("LabBlock") == null, "reassembly drops baked LabBlock")
-	assert_true(level.get_node_or_null("MedbayFloor") == null, "reassembly drops baked MedbayFloor")
+	assert_true(level.get_node_or_null("LabBlock") != null, "reassembly keeps baked LabBlock (dual sync)")
+	assert_true(level.get_node_or_null("MedbayFloor") != null, "reassembly keeps baked MedbayFloor (dual sync)")
 	for d in DOORS:
 		var door: Node = level.get_node_or_null("AutoDoor%d" % d["index"])
 		assert_true(door != null, "door present: AutoDoor%d" % d["index"])
@@ -416,7 +416,7 @@ func test_reassembly_closed_door_blocks_ray() -> bool:
 	await physics_frame
 	await physics_frame
 	assert_true(door.is_open, "D2 forced open")
-	var clear: Dictionary = space.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2(1251, 950), Vector2(1251, 620), 1))
+	var clear: Dictionary = space.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2(1251, 950), Vector2(1251, 660), 1))  # just inside the door; lab furniture beyond is legitimate
 	assert_true(clear.is_empty(), "ray across open D2 passes")
 	door._set_open(false)
 	await physics_frame

@@ -46,6 +46,7 @@ var _close_button: Button
 
 
 func _ready() -> void:
+	add_to_group("modal_panel")  # Esc closes the panel, not pause
 	_close_button = Button.new()
 	_close_button.text = "بستن (Esc)"
 	_close_button.pressed.connect(close)

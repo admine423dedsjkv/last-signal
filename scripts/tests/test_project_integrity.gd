@@ -67,7 +67,7 @@ func _suite_entry_chain() -> void:
 	t.truthy(menu_src.contains("res://scenes/main.tscn"), "menu Start loads res://scenes/main.tscn")
 	t.truthy(FileAccess.file_exists("res://scenes/main.tscn"), "main.tscn exists")
 	var main_src := FileAccess.get_file_as_string("res://scenes/main.tscn")
-	t.truthy(main_src.contains("level_01.tscn"), "main.tscn instantiates the level scene")
+	t.truthy(main_src.contains("level_01_reassembled.tscn"), "main.tscn instantiates the reassembled level scene")
 	t.truthy(menu_src.contains("res://scenes/ui/help_screen.tscn") or menu_src.contains("help_screen"), "menu has a help entry")
 	t.truthy(FileAccess.file_exists("res://scenes/ui/help_screen.tscn"), "help screen scene exists")
 

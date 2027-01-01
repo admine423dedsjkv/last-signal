@@ -95,6 +95,14 @@ var facing_direction: String = "down"
 ## updated while moving; diagonals are full travel directions.
 var move_sector: String = "down"
 
+## True while a puzzle panel / destiny board is open: movement,
+## interaction and radar input are ignored (mission controllers set
+## this — same contract as the armed player copy).
+var input_frozen: bool = false
+
+## Dizziness sway strength (missions 1-2 set this; 0 = off).
+var sway_strength: float = 0.0
+
 ## Pulses emitted so far (test hook).
 var pulses_emitted: int = 0
 
@@ -141,7 +149,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var input_dir: Vector2 = Vector2.ZERO if input_frozen else Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var target: Vector2 = compute_target_velocity(input_dir, speed)
 	if input_dir != Vector2.ZERO:
 		velocity = velocity.move_toward(target, acceleration * delta)
@@ -155,8 +163,9 @@ func _physics_process(delta: float) -> void:
 	_prev_position = global_position
 	is_moving = _real_velocity.length() > 10.0
 	_update_stack_turn(delta)
-	_update_interaction()
-	_update_radar(delta)
+	if not input_frozen:
+		_update_interaction()
+		_update_radar(delta)
 	_update_battery(delta)
 	_update_bob(delta)
 	_update_look_ahead(delta)
@@ -332,6 +341,11 @@ func _find_nearest_interactable() -> Node:
 	return best
 
 
+## Nearest interactable in range right now (mission controllers ask).
+func current_interactable() -> Node:
+	return _current_interactable
+
+
 func _get_hud() -> CanvasLayer:
 	if _hud == null:
 		_hud = get_tree().get_first_node_in_group("hud")
@@ -356,6 +370,10 @@ func _update_look_ahead(delta: float) -> void:
 	var desired := Vector2.ZERO
 	if velocity.length() > 20.0:
 		desired = velocity.normalized() * look_ahead_distance
+	# Dizziness sway (missions 1-2), same as the armed player copy.
+	if sway_strength > 0.0:
+		var t := Time.get_ticks_msec() / 1000.0
+		desired += Vector2(sin(t * 0.9) * 5.0, cos(t * 0.7) * 4.0) * sway_strength
 	camera.offset = camera.offset.lerp(desired, look_ahead_speed * delta)
 
 
