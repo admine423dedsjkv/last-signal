@@ -16,6 +16,7 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/engine_room/ship_map_data_engine_room.gd")
+const PATROL_SCRIPT: Script = preload("res://scripts/levels/rooms/engine_room/patrol_system_engine_room.gd")
 const PropsData := preload("res://scripts/levels/rooms/engine_room/engine_props_data_engine_room.gd")
 const ConsoleScript := preload("res://scripts/levels/rooms/engine_room/engine_console_engine_room.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/levels/rooms/engine_room/door_engine_room.tscn")
@@ -44,8 +45,21 @@ func _ready() -> void:
 	_build_floor()
 	_build_props()
 	_build_guide_robot()
+	_build_patrol()
 	if standalone:
 		_build_doors()
+
+
+## This room's own patrol robot «کوره» (director msg 1626: every
+## room has its own patrol robot): built unconditionally like the
+## floor/props, so the same patrol node (and robot child) is
+## reparented into assembled level_01 and exists standalone
+## (dual sync, exactly once). The robot clamps movement to this
+## room's floor and never follows the player through a door.
+func _build_patrol() -> void:
+	var patrol: Node2D = PATROL_SCRIPT.new()
+	patrol.name = "EnginePatrolSystem"
+	add_child(patrol)
 
 
 func spawn_world() -> Vector2:

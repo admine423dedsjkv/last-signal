@@ -55,8 +55,10 @@ func _ready() -> void:
 	combat.name = "CombatSystem"
 	add_child(combat)
 	combat.setup(player, room.spawn_world())
-	combat.spawn_robot(room.spawn_world() + Vector2(300, -60))
-	combat.spawn_robot(room.spawn_world() + Vector2(340, 130))
+	# Director msg 1626: the room's own patrol robot «پرستار» is built
+	# by the room itself (dual sync) and is the single attacker here;
+	# the legacy two-robot spawn is retired so max-one-attacker holds.
+	# This combat system remains for the player's gun/health.
 	# AudioManager + HUD BEFORE the mission: the mission's _ready
 	# locks the doors, builds the blur overlay and the panel, and
 	# defers the objective write to the HUD; the player also reads

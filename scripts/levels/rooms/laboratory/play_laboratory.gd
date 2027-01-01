@@ -45,8 +45,10 @@ func _ready() -> void:
 	combat.name = "CombatSystem"
 	add_child(combat)
 	combat.setup(player, room.spawn_world())
-	combat.spawn_robot(room.spawn_world() + Vector2(300, -60))
-	combat.spawn_robot(room.spawn_world() + Vector2(340, 130))
+	# Director msg 1626: the room's own patrol robot «تحلیل‌گر» is built
+	# by the room itself (dual sync) and is the single attacker here;
+	# the legacy two-robot spawn is retired so max-one-attacker holds.
+	# This combat system remains for the player's gun/health.
 	# The play scene has neither HUD nor AudioManager: add both
 	# BEFORE the mission (the mission's panels call group "audio"
 	# and group "hud" on open). The AudioManager self-registers

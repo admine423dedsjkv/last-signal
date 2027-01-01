@@ -16,6 +16,7 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/medical_wing/ship_map_data_medical_wing.gd")
+const PATROL_SCRIPT: Script = preload("res://scripts/levels/rooms/medical_wing/patrol_system_medical_wing.gd")
 const ClinicData := preload("res://scripts/levels/rooms/medical_wing/medbay_clinic_data_medical_wing.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/levels/rooms/medical_wing/door_medical_wing.tscn")
 const FX_RING_SCENE: PackedScene = preload("res://scenes/levels/rooms/medical_wing/fx_ring_medical_wing.tscn")
@@ -51,8 +52,21 @@ func _ready() -> void:
 	# the level owns the canonical door instances.
 	_build_clinic_walls()
 	_build_clinic_props()
+	_build_patrol()
 	if standalone:
 		_build_doors()
+
+
+## This room's own patrol robot «پرستار» (director msg 1626: every
+## room has its own patrol robot): built unconditionally like the
+## floor/props, so the same patrol node (and robot child) is
+## reparented into assembled level_01 and exists standalone
+## (dual sync, exactly once). The robot clamps movement to this
+## room's floor and never follows the player through a door.
+func _build_patrol() -> void:
+	var patrol: Node2D = PATROL_SCRIPT.new()
+	patrol.name = "MedicalPatrolSystem"
+	add_child(patrol)
 
 
 func spawn_world() -> Vector2:
