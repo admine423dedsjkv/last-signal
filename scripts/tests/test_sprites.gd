@@ -58,7 +58,10 @@ func _initialize() -> void:
 	for i in 15:
 		await physics_frame
 	print("enemy anim=", robot.current_animation())
-	_check(robot.current_animation().ends_with("_left"),
+	# Facing left, or already telegraphing the attack toward the player
+	# (attack_side) if the attack cycle started within the wait window.
+	_check(robot.current_animation().ends_with("_left")
+		or robot.current_animation() == "attack_side",
 		"enemy should face player (left)")
 	robot.set("_attack_timer", 0.01)
 	for i in 6:

@@ -421,7 +421,10 @@ func test_fx_ring_frees_itself() -> bool:
 	var ring: Node2D = scene.instantiate()
 	ring.duration = 0.2
 	root.add_child(ring)
-	for i in 30:
+	# Wait on real elapsed time, not a frame count: at uncapped FPS
+	# (Xvfb/llvmpipe) 30 frames can pass in well under 0.2s.
+	var deadline := Time.get_ticks_msec() + 2000
+	while is_instance_valid(ring) and Time.get_ticks_msec() < deadline:
 		await process_frame
 	assert_true(is_instance_valid(ring) == false, "ring frees itself after its duration")
 	return true
