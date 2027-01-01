@@ -16,6 +16,8 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/pilot_cabin/ship_map_data_pilot_cabin.gd")
+const PropsData := preload("res://scripts/levels/rooms/pilot_cabin/pilot_props_data_pilot_cabin.gd")
+const PropInteractable := preload("res://scripts/levels/rooms/pilot_cabin/prop_interactable_pilot_cabin.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/levels/rooms/pilot_cabin/door_pilot_cabin.tscn")
 const FX_RING_SCENE: PackedScene = preload("res://scenes/levels/rooms/pilot_cabin/fx_ring_pilot_cabin.tscn")
 const MAP_SCALE := 3.0
@@ -34,6 +36,8 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
+	_build_floor()
+	_build_props()
 	if standalone:
 		_build_doors()
 
@@ -80,3 +84,105 @@ func _build_doors() -> void:
 		door.scale = Vector2.ONE * MAP_SCALE
 		door.rotation_degrees = float(door_data["rot"])
 		add_child(door)
+
+
+## Real floor: SPLURT turf tiles (wood/carpet/dark iron, adapted
+## from the BoxStation captain-quarters crop) on a 12.8 image-px
+## grid, centres inside the floor polygon, z -5. Built
+## UNCONDITIONALLY like the props (dual sync: standalone +
+## reassembled level_01 via flatten reparenting), so the room
+## never shows dark void instead of floor.
+func _build_floor() -> void:
+	var layer := Node2D.new()
+	layer.name = "PilotFloor"
+	layer.z_index = -5
+	add_child(layer)
+	var textures := {}
+	for zone in PropsData.FLOOR_TEXTURES:
+		textures[zone] = load(PropsData.FLOOR_TEXTURES[zone])
+	var polys: Array = MapData.floor_polygons()
+	var bbox := room_bbox()
+	var cell_world: float = PropsData.FLOOR_CELL * MAP_SCALE
+	var col := 0
+	var x := bbox.position.x + cell_world / 2.0
+	while x < bbox.end.x:
+		var row := 0
+		var y := bbox.position.y + cell_world / 2.0
+		while y < bbox.end.y:
+			var centre := Vector2(x, y)
+			var inside := false
+			for poly in polys:
+				if Geometry2D.is_point_in_polygon(centre, poly):
+					inside = true
+					break
+			if inside:
+				var img := centre / MAP_SCALE
+				var tile := Sprite2D.new()
+				tile.name = "FloorTile_%d_%d" % [col, row]
+				tile.texture = textures[PropsData.floor_zone(img, col, row)]
+				tile.position = centre
+				tile.scale = Vector2.ONE * PropsData.PROP_SCALE
+				layer.add_child(tile)
+			row += 1
+			y += cell_world
+		col += 1
+		x += cell_world
+
+
+## Furniture from pilot_props_data_pilot_cabin.gd (SPLURT sprites,
+## scale 1.2, one tile = 38.4 world px). Built UNCONDITIONALLY:
+## standalone play shows them in this room, and the reassembly
+## level reparents room children when flattening, so the assembled
+## level_01 gets the same props (dual sync). Solid props get a
+## StaticBody2D + rect shape; decor is a bare sprite on a z -1
+## layer (rug tiles z -2). Entries with a message become this
+## room's interactables (flight console, personal locker).
+func _build_props() -> void:
+	var s: float = PropsData.PROP_SCALE
+	var props_layer := Node2D.new()
+	props_layer.name = "PilotProps"
+	props_layer.z_index = -1
+	add_child(props_layer)
+	for entry in PropsData.PROPS:
+		var key: String = entry["key"]
+		var pos: Vector2 = (entry["pos"] as Vector2) * MAP_SCALE
+		var tex: Texture2D = load(entry["texture"])
+		var sprite := Sprite2D.new()
+		sprite.name = "Sprite2D"
+		sprite.texture = tex
+		sprite.scale = Vector2.ONE * s
+		if entry.has("message"):
+			var node := StaticBody2D.new()
+			node.set_script(PropInteractable)
+			node.name = "Interactable_" + key
+			node.position = pos
+			node.collision_layer = 1
+			node.collision_mask = 0
+			node.set("interact_label", entry.get("label", "استفاده"))
+			node.set("message", entry["message"])
+			node.add_child(sprite)
+			node.add_child(_prop_collision(tex, s))
+			add_child(node)
+		elif entry["solid"]:
+			var body := StaticBody2D.new()
+			body.name = "Prop_" + key
+			body.position = pos
+			body.collision_layer = 1
+			body.collision_mask = 0
+			body.add_child(sprite)
+			body.add_child(_prop_collision(tex, s))
+			add_child(body)
+		else:
+			sprite.name = "Decor_" + key
+			sprite.position = pos
+			if entry.has("z"):
+				sprite.z_index = int(entry["z"]) + 1
+			props_layer.add_child(sprite)
+
+
+func _prop_collision(tex: Texture2D, s: float) -> CollisionShape2D:
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = tex.get_size() * s
+	shape.shape = rect
+	return shape

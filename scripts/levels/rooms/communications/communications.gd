@@ -16,6 +16,8 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/communications/ship_map_data_communications.gd")
+const PropsData := preload("res://scripts/levels/rooms/communications/comms_props_data_communications.gd")
+const ConsoleScript := preload("res://scripts/levels/rooms/communications/comms_console_communications.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/levels/rooms/communications/door_communications.tscn")
 const FX_RING_SCENE: PackedScene = preload("res://scenes/levels/rooms/communications/fx_ring_communications.tscn")
 const MAP_SCALE := 3.0
@@ -34,6 +36,8 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
+	_build_floor()
+	_build_props()
 	if standalone:
 		_build_doors()
 
@@ -80,3 +84,131 @@ func _build_doors() -> void:
 		door.scale = Vector2.ONE * MAP_SCALE
 		door.rotation_degrees = float(door_data["rot"])
 		add_child(door)
+
+
+## Floor (2027-01-01): real SPLURT turf tiles adapted from the
+## BoxStation tcommsat crop (dark telecomms iron + circuit
+## mainframe accents). Cell 12.8 image px (38.4 world px); a tile
+## is placed where its centre is inside the floor polygon, so the
+## whole room incl. the east alcove is floored. Built
+## UNCONDITIONALLY (dual sync, like the props). z -5 under decor.
+const FLOOR_CELL_IMAGE := 12.8
+const FLOOR_TILES := {
+	"dark": "res://assets/sprites/communications/floor_dark.png",
+	"dark2": "res://assets/sprites/communications/floor_dark2.png",
+	"circuit": "res://assets/sprites/communications/floor_circuit.png",
+	"circuit_red": "res://assets/sprites/communications/floor_circuit_red.png",
+	"plating": "res://assets/sprites/communications/floor_plating.png",
+}
+
+
+func _build_floor() -> void:
+	var layer := Node2D.new()
+	layer.name = "CommsFloor"
+	layer.z_index = -5
+	add_child(layer)
+	var textures := {}
+	for key in FLOOR_TILES:
+		textures[key] = load(FLOOR_TILES[key])
+	var bbox := room_bbox()
+	var lo := bbox.position / MAP_SCALE
+	var hi := bbox.end / MAP_SCALE
+	var polys: Array = []
+	for poly in MapData.floor_polygons():
+		var image_poly := PackedVector2Array()
+		for p in poly:
+			image_poly.append(p / MAP_SCALE)
+		polys.append(image_poly)
+	var row := 0
+	var y := lo.y + FLOOR_CELL_IMAGE * 0.5
+	while y < hi.y:
+		var col := 0
+		var x := lo.x + FLOOR_CELL_IMAGE * 0.5
+		while x < hi.x:
+			var centre := Vector2(x, y)
+			var inside := false
+			for image_poly in polys:
+				if Geometry2D.is_point_in_polygon(centre, image_poly):
+					inside = true
+					break
+			if inside:
+				var tile := Sprite2D.new()
+				# Circuit mainframe accents under the machine banks
+				# (north row + east alcove), dark iron elsewhere.
+				if x > 1195.0 and (col + row) % 2 == 0:
+					tile.texture = textures["circuit_red"]
+				elif y < 318.0 and (col + row) % 3 == 0:
+					tile.texture = textures["circuit"]
+				elif (col + row) % 2 == 0:
+					tile.texture = textures["dark"]
+				else:
+					tile.texture = textures["dark2"]
+				tile.position = centre * MAP_SCALE
+				tile.scale = Vector2.ONE * (FLOOR_CELL_IMAGE * MAP_SCALE / 32.0)
+				layer.add_child(tile)
+			col += 1
+			x += FLOOR_CELL_IMAGE
+		row += 1
+		y += FLOOR_CELL_IMAGE
+
+
+## Furnishing (2027-01-01): telecomms machines, consoles and chairs
+## from comms_props_data_communications.gd (SPLURT sprites extracted
+## to assets/sprites/communications/). Built UNCONDITIONALLY so the
+## props appear both in standalone play and in the reassembled
+## level_01, whose flatten step reparents room children into the
+## level (dual sync). Solid props get a StaticBody2D + rect shape
+## (medbay clinic precedent); entries with a message become
+## interactable consoles (room-local ConsoleScript); the rest of
+## the decor sits on a z -1 layer under the player.
+func _build_props() -> void:
+	var props_layer := Node2D.new()
+	props_layer.name = "CommsProps"
+	props_layer.z_index = -1
+	add_child(props_layer)
+	for i in range(PropsData.PROPS.size()):
+		var prop: Dictionary = PropsData.PROPS[i]
+		var key: String = prop["key"]
+		var pos: Vector2 = (prop["pos"] as Vector2) * MAP_SCALE
+		var tex: Texture2D = load(prop["texture"])
+		var s: float = prop["scale"]
+		var message: String = prop["message"]
+		if message != "":
+			var console: StaticBody2D = ConsoleScript.new()
+			console.name = "Prop_%s_%d" % [key, i]
+			console.position = pos
+			console.collision_layer = 1
+			console.collision_mask = 0
+			console.set("message", message)
+			console.set("interact_label", "استفاده از " + String(prop["name_fa"]))
+			console.set("sprite_texture", tex)
+			console.set("sprite_scale", s)
+			var cshape := CollisionShape2D.new()
+			var crect := RectangleShape2D.new()
+			crect.size = Vector2(32, 32) * s
+			cshape.shape = crect
+			console.add_child(cshape)
+			add_child(console)
+		elif prop["solid"]:
+			var body := StaticBody2D.new()
+			body.name = "Prop_%s_%d" % [key, i]
+			body.position = pos
+			body.collision_layer = 1
+			body.collision_mask = 0
+			var sprite := Sprite2D.new()
+			sprite.texture = tex
+			sprite.scale = Vector2.ONE * s
+			body.add_child(sprite)
+			var shape := CollisionShape2D.new()
+			var rect := RectangleShape2D.new()
+			rect.size = Vector2(32, 32) * s
+			shape.shape = rect
+			body.add_child(shape)
+			add_child(body)
+		else:
+			var decor := Sprite2D.new()
+			decor.name = "Decor_%s_%d" % [key, i]
+			decor.texture = tex
+			decor.position = pos
+			decor.scale = Vector2.ONE * s
+			props_layer.add_child(decor)

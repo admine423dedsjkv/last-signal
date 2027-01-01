@@ -16,6 +16,8 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/command_center/ship_map_data_command_center.gd")
+const PropsData := preload("res://scripts/levels/rooms/command_center/command_props_data_command_center.gd")
+const ConsoleScript: Script = preload("res://scripts/levels/rooms/command_center/console_command_center.gd")
 const DOOR_SCENE: PackedScene = preload("res://scenes/levels/rooms/command_center/door_command_center.tscn")
 const FX_RING_SCENE: PackedScene = preload("res://scenes/levels/rooms/command_center/fx_ring_command_center.tscn")
 const MAP_SCALE := 3.0
@@ -34,6 +36,13 @@ var current_area: String = AREA_NAME
 
 func _ready() -> void:
 	_build_walls()
+	# Floor + props are built ALWAYS (not gated on standalone): in reassembly
+	# the level reparents this room's children into itself, so the
+	# same props appear in the assembled level_01 and in standalone
+	# play (dual sync). TransmitConsole stays a direct child so it
+	# lands as a direct child of the level after flattening.
+	_build_floor()
+	_build_props()
 	if standalone:
 		_build_doors()
 
@@ -80,3 +89,116 @@ func _build_doors() -> void:
 		door.scale = Vector2.ONE * MAP_SCALE
 		door.rotation_degrees = float(door_data["rot"])
 		add_child(door)
+
+
+## Real SPLURT turf floor (2027-01-01): tile the room polygon with
+## 12.8-image-px cells (38.4 world px) whose centres sit inside the
+## floor polygon and outside the holes, on the CommandFloor layer
+## at z -5. Pattern from the BoxStation bridge crop: dark iron
+## checker main, plating border, red carpet centrepiece ringed by
+## blue carpet under the transmit console and holotable. Built
+## always, like the props, so the assembled level gets the same
+## floor via flatten reparenting (dual sync) — including the east
+## lobe, which the baked ShipMap crop never covered.
+func _build_floor() -> void:
+	var layer := Node2D.new()
+	layer.name = "CommandFloor"
+	layer.z_index = -5
+	add_child(layer)
+	var textures := {}
+	for key in PropsData.FLOOR_TEXTURES:
+		textures[key] = load(PropsData.FLOOR_TEXTURES[key])
+	var cell: float = PropsData.FLOOR_CELL_IMAGE
+	var bbox := room_bbox()
+	var origin := bbox.position / MAP_SCALE
+	var size := bbox.size / MAP_SCALE
+	var cols := int(ceil(size.x / cell))
+	var rows := int(ceil(size.y / cell))
+	var inside := {}
+	for row in range(rows):
+		for col in range(cols):
+			var centre := origin + Vector2((col + 0.5) * cell, (row + 0.5) * cell)
+			inside[Vector2i(col, row)] = _image_point_on_floor(centre)
+	var carpet: Rect2 = PropsData.FLOOR_CARPET_RECT
+	for row in range(rows):
+		for col in range(cols):
+			if not inside[Vector2i(col, row)]:
+				continue
+			var centre := origin + Vector2((col + 0.5) * cell, (row + 0.5) * cell)
+			var border := false
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if not inside.get(Vector2i(col, row) + d, false):
+					border = true
+			var key := "dark" if (col + row) % 2 == 0 else "darkfull"
+			if carpet.has_point(centre):
+				key = "carpet_red"
+			elif carpet.grow(cell).has_point(centre):
+				key = "carpet_blue"
+			elif border:
+				key = "plating"
+			var tile := Sprite2D.new()
+			tile.name = "Floor_%d_%d" % [col, row]
+			tile.texture = textures[key]
+			tile.position = centre * MAP_SCALE
+			tile.scale = Vector2.ONE * PropsData.PROP_SCALE
+			layer.add_child(tile)
+
+
+func _image_point_on_floor(image_pos: Vector2) -> bool:
+	var world := image_pos * MAP_SCALE
+	var on_floor := false
+	for poly in MapData.floor_polygons():
+		if Geometry2D.is_point_in_polygon(world, poly):
+			on_floor = true
+	if not on_floor:
+		return false
+	for poly in MapData.hole_polygons():
+		if Geometry2D.is_point_in_polygon(world, poly):
+			return false
+	return true
+
+
+## Furnish the room from command_props_data_command_center.gd
+## (SPLURT sprites, scale 1.2): solid
+## props are StaticBody2D + rect shape as direct children, decor
+## sprites go on the CommandProps layer at z -1, and consoles with a
+## message (or the transmit flag) get this room's own console script
+## and join the "interactable" group.
+func _build_props() -> void:
+	var s: float = PropsData.PROP_SCALE
+	var props_layer := Node2D.new()
+	props_layer.name = "CommandProps"
+	props_layer.z_index = -1
+	add_child(props_layer)
+	for i in range(PropsData.PROPS.size()):
+		var prop: Dictionary = PropsData.PROPS[i]
+		var key: String = prop["key"]
+		var pos: Vector2 = (prop["pos"] as Vector2) * MAP_SCALE
+		var tex: Texture2D = load(prop["texture"])
+		var sprite := Sprite2D.new()
+		sprite.texture = tex
+		sprite.scale = Vector2.ONE * s
+		if not prop["solid"]:
+			sprite.name = "Decor_%s_%d" % [key, i]
+			sprite.position = pos
+			props_layer.add_child(sprite)
+			continue
+		var body := StaticBody2D.new()
+		var is_console: bool = prop.has("message") or prop.get("is_transmit_console", false)
+		if is_console:
+			body.set_script(ConsoleScript)
+			body.set("interact_label", prop.get("interact_label", "استفاده از کنسول"))
+			body.set("message", prop.get("message", ""))
+			body.set("is_transmit_console", prop.get("is_transmit_console", false))
+		body.name = "TransmitConsole" if prop.get("is_transmit_console", false) else "Prop_%s_%d" % [key, i]
+		body.position = pos
+		body.collision_layer = 1
+		body.collision_mask = 0
+		sprite.name = "Sprite2D"
+		body.add_child(sprite)
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = tex.get_size() * s
+		shape.shape = rect
+		body.add_child(shape)
+		add_child(body)
