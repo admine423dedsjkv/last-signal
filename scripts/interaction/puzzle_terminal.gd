@@ -10,7 +10,7 @@ extends Node2D
 signal flipped(index: int)
 
 @export var terminal_index: int = 1
-@export var interact_label: String = "Flip terminal 1"
+@export var interact_label: String = "ترمینال ۱ را تغییر بده"
 
 const COLORS: Array[Color] = [
 	Color(0.9, 0.2, 0.2),

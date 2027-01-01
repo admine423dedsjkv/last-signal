@@ -21,7 +21,7 @@ grow_horizontal = 2
 theme_override_font_sizes/font_size = 14
 text = "E — استفاده از کنسول"
 horizontal_alignment = 1
-text_direction = 3
+text_direction = 2
 
 [node name="MessageLabel" type="Label" parent="."]
 visible = false
@@ -35,7 +35,7 @@ offset_bottom = 40.0
 grow_horizontal = 2
 theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
-text_direction = 3
+text_direction = 2
 
 [node name="ObjectiveLabel" type="Label" parent="."]
 visible = false
@@ -50,7 +50,7 @@ grow_horizontal = 2
 theme_override_font_sizes/font_size = 14
 text = "هدف: وصل کردن برق — پازل‌ها را حل کن (0/3)"
 horizontal_alignment = 1
-text_direction = 3
+text_direction = 2
 
 [node name="RadarLabel" type="Label" parent="."]
 visible = false
@@ -60,7 +60,7 @@ offset_right = 220.0
 offset_bottom = 36.0
 theme_override_font_sizes/font_size = 14
 text = "رادار [Q] آماده است"
-text_direction = 3
+text_direction = 2
 
 [node name="PuzzlesLabel" type="Label" parent="."]
 visible = false
@@ -70,7 +70,7 @@ offset_right = 220.0
 offset_bottom = 60.0
 theme_override_font_sizes/font_size = 14
 text = "پازل‌های حل‌شده: 0/3"
-text_direction = 3
+text_direction = 2
 
 [node name="BatteryBar" type="ProgressBar" parent="."]
 visible = false
@@ -110,7 +110,7 @@ grow_horizontal = 0
 theme_override_font_sizes/font_size = 12
 text = "کنترل مرکزی"
 horizontal_alignment = 1
-text_direction = 3
+text_direction = 2
 
 [node name="MinimapLegend" type="Label" parent="."]
 anchors_preset = 1
@@ -124,7 +124,7 @@ grow_horizontal = 0
 theme_override_font_sizes/font_size = 11
 text = "● تو   ● دکل   ● دشمن (رادار)"
 horizontal_alignment = 1
-text_direction = 3
+text_direction = 2
 
 [node name="InventoryLabel" type="Label" parent="."]
 visible = false
@@ -139,7 +139,7 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_font_sizes/font_size = 14
 text = "وسایل: —"
-text_direction = 3
+text_direction = 2
 
 [node name="HintLabel" type="Label" parent="."]
 visible = false
@@ -155,7 +155,7 @@ offset_bottom = -52.0
 grow_horizontal = 2
 theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
-text_direction = 3
+text_direction = 2
 
 [node name="MessageTimer" type="Timer" parent="."]
 wait_time = 3.0

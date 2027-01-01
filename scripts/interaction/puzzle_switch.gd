@@ -10,7 +10,7 @@ extends Node2D
 signal flipped(index: int)
 
 @export var switch_index: int = 1
-@export var interact_label: String = "Flip switch 1"
+@export var interact_label: String = "کلید ۱ را بزن"
 
 const COLOR_OFF := Color(0.55, 0.55, 0.58)
 const COLOR_ON := Color(0.2, 0.9, 0.3)

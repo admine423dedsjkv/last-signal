@@ -9,7 +9,7 @@ extends StaticBody2D
 
 signal activated(tower: Node2D)
 
-@export var tower_name: String = "Tower 1"
+@export var tower_name: String = "دکل ۱"
 @export var interact_label: String = "روشن کردن دکل"
 @export var sprite_texture: Texture2D
 

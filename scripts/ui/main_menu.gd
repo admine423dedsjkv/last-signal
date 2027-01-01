@@ -7,14 +7,18 @@ extends Control
 
 @onready var start_button: Button = $StartButton
 @onready var help_button: Button = $HelpButton
+@onready var settings_button: Button = $SettingsButton
+@onready var settings_screen: Control = $SettingsScreen
 @onready var quit_button: Button = $QuitButton
 @onready var help_screen: Control = $HelpScreen
 @onready var audio: Node = $AudioManager
 
 
 func _ready() -> void:
+	settings_screen.apply_saved()
 	start_button.pressed.connect(_on_start_pressed)
 	help_button.pressed.connect(_on_help_pressed)
+	settings_button.pressed.connect(_on_settings_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
 	start_button.grab_focus()
 	audio.start_ambient()
@@ -36,3 +40,8 @@ func _on_help_pressed() -> void:
 func _on_quit_pressed() -> void:
 	audio.play("click")
 	get_tree().quit()
+
+
+func _on_settings_pressed() -> void:
+	audio.play("click")
+	settings_screen.show_settings()
