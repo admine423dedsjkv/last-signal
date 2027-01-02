@@ -25,7 +25,7 @@ signal solved(mode: String)
 signal failed(mode: String, reason: String)
 signal closed(mode: String)
 
-const BG := Color(0.02, 0.03, 0.06, 0.92)
+const BG := Color(0.02, 0.03, 0.06, 1.0)  # opaque: fullscreen, nothing shows through
 const PANEL_BG := Color(0.05, 0.08, 0.15)
 const BORDER := Color(0.24, 0.78, 0.88)
 const RED := Color(0.84, 0.16, 0.22)
@@ -42,11 +42,47 @@ var _sel := 0
 var _done := false
 
 
+## Fullscreen front-facing view (director instruction, Telegram
+## 1694): the panel fills the WHOLE viewport (640x360) with an
+## opaque background on CanvasLayer 95 (above HUD and the inventory
+## panel at 90), so it never overlaps any other frame. PANEL_SIZE
+## stays the 560x330 content design size; the content is scaled up
+## and centred to fill the screen in _draw().
 func panel_rect() -> Rect2:
-	var v := get_viewport_rect().size
-	var x := maxf(0.0, (v.x - PANEL_SIZE.x) / 2.0)
-	var y := maxf(0.0, (v.y - PANEL_SIZE.y) / 2.0)
-	return Rect2(x, y, PANEL_SIZE.x, PANEL_SIZE.y)
+	return Rect2(Vector2.ZERO, get_viewport_rect().size)
+
+
+func is_fullscreen() -> bool:
+	return panel_rect().size == get_viewport_rect().size
+
+
+var _hidden_huds: Array = []
+
+
+## Hide the HUD while the puzzle owns the screen; restored on close.
+func _hide_hud() -> void:
+	_hidden_huds.clear()
+	for hud in get_tree().get_nodes_in_group("hud"):
+		if hud is CanvasLayer and (hud as CanvasLayer).visible:
+			(hud as CanvasLayer).visible = false
+			_hidden_huds.append(hud)
+	# The backpack must not overlap the puzzle either.
+	var inv_panel: Node = get_node_or_null("/root/Inventory/InventoryPanel")
+	if inv_panel != null and inv_panel.has_method("is_open") and bool(inv_panel.call("is_open")):
+		inv_panel.call("close")
+
+
+func _restore_hud() -> void:
+	for hud in _hidden_huds:
+		if is_instance_valid(hud):
+			(hud as CanvasLayer).visible = true
+	_hidden_huds.clear()
+
+
+func _play(sound_name: String) -> void:
+	var audio: Node = get_tree().get_first_node_in_group("audio")
+	if audio != null and audio.has_method("play"):
+		audio.play(sound_name)
 
 
 func open(p_mode: String, p_state: Dictionary) -> void:
@@ -62,6 +98,7 @@ func open(p_mode: String, p_state: Dictionary) -> void:
 	elif p_mode == "valve":
 		p_state["error"] = ""
 	add_to_group("modal_panel")  # Esc closes the panel, not pause
+	_hide_hud()
 	visible = true
 	mouse_filter = MOUSE_FILTER_IGNORE
 	queue_redraw()
@@ -69,6 +106,7 @@ func open(p_mode: String, p_state: Dictionary) -> void:
 
 func close() -> void:
 	visible = false
+	_restore_hud()
 	closed.emit(mode)
 	mode = ""
 
@@ -136,10 +174,17 @@ func _draw() -> void:
 	if mode == "":
 		return
 	var f := _font()
-	var pr := panel_rect()
-	draw_rect(Rect2(Vector2.ZERO, size), BG)
+	var vp := get_viewport_rect().size
+	# Opaque fullscreen background + frame at the screen edge: no
+	# world, HUD or backpack pixel shows around the puzzle.
+	draw_rect(Rect2(Vector2.ZERO, vp), BG)
+	draw_rect(Rect2(Vector2(2, 2), vp - Vector2(4, 4)), BORDER, false, 2.0)
+	# Content (560x330 design) scaled to fill the height, centred.
+	var cs := minf(vp.x / PANEL_SIZE.x, vp.y / PANEL_SIZE.y)
+	var coff := Vector2((vp.x - PANEL_SIZE.x * cs) / 2.0, (vp.y - PANEL_SIZE.y * cs) / 2.0)
+	draw_set_transform(coff, 0.0, Vector2(cs, cs))
+	var pr := Rect2(Vector2.ZERO, PANEL_SIZE)
 	draw_rect(pr, PANEL_BG)
-	draw_rect(pr, BORDER, false, 2.0)
 	var titles := {
 		"prescription": "کابینت دارو — نسخه‌ی نیمه‌پاک",
 		"valve": "شیر فشار — %s" % str(MedbayPuzzles.VALVES.get(state.get("valve", ""), {}).get("room", "")),
@@ -151,6 +196,7 @@ func _draw() -> void:
 		_draw_valve(f, pr)
 	var hint := "A/D: انتخاب — W/S: تنظیم — Enter: تایید — Esc: بستن"
 	draw_string(f, pr.position + Vector2(20, pr.size.y - 12), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, DIM)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_prescription(f: Font, pr: Rect2) -> void:
@@ -252,15 +298,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				close()
 			KEY_LEFT, KEY_A:
+				_play("blip")
 				_sel = (_sel - 1 + _control_count()) % maxi(1, _control_count())
 				queue_redraw()
 			KEY_RIGHT, KEY_D:
+				_play("blip")
 				_sel = (_sel + 1) % maxi(1, _control_count())
 				queue_redraw()
 			KEY_UP, KEY_W:
+				_play("blip")
 				_nudge(_sel, 1)
 				queue_redraw()
 			KEY_DOWN, KEY_S:
+				_play("blip")
 				_nudge(_sel, -1)
 				queue_redraw()
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:

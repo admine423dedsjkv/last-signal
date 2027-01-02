@@ -16,6 +16,7 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/engine_room/ship_map_data_engine_room.gd")
+const PUZZLE_SCRIPT: Script = preload("res://scripts/levels/rooms/engine_room/puzzle_engine_room.gd")
 const PATROL_SCRIPT: Script = preload("res://scripts/levels/rooms/engine_room/patrol_system_engine_room.gd")
 const PropsData := preload("res://scripts/levels/rooms/engine_room/engine_props_data_engine_room.gd")
 const ConsoleScript := preload("res://scripts/levels/rooms/engine_room/engine_console_engine_room.gd")
@@ -46,8 +47,21 @@ func _ready() -> void:
 	_build_props()
 	_build_guide_robot()
 	_build_patrol()
+	_build_puzzle()
 	if standalone:
 		_build_doors()
+
+
+## Fullscreen puzzle (Telegram 1694): built UNCONDITIONALLY like
+## the patrol, so flatten reparents it into assembled level_01
+## exactly once and standalone play uses the same node. Standalone
+## is training mode (required item assumed); assembled enforces
+## the item chain.
+func _build_puzzle() -> void:
+	var puzzle: Node2D = PUZZLE_SCRIPT.new()
+	puzzle.name = "PuzzleEngineRoom"
+	puzzle.set("standalone_training", standalone)
+	add_child(puzzle)
 
 
 ## This room's own patrol robot «کوره» (director msg 1626: every

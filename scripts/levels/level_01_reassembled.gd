@@ -410,6 +410,8 @@ func _on_tower_activated(tower: Node) -> void:
 
 
 func _on_interacted(node: Node) -> void:
+	if node.has_meta("fullscreen_puzzle_station"):
+		return  # the room puzzle controller opens its fullscreen panel
 	if node.get("is_transmit_console") == true:
 		_on_transmit_console()
 		return
@@ -423,7 +425,23 @@ var _transmitting: bool = false
 var signal_sent: bool = false
 
 
+## Item chain gate (Telegram 1694): the transmit console opens the
+## command centre's fullscreen signal-alignment puzzle. Without
+## signal_key that is a locked page and the game cannot be won;
+## solving it (transmit_ready) runs the sequence below.
 func _on_transmit_console() -> void:
+	if signal_sent or _transmitting:
+		return
+	var puzzle: Node = get_node_or_null("PuzzleCommandCenter")
+	if puzzle != null:
+		if puzzle.has_signal("transmit_ready") and not puzzle.transmit_ready.is_connected(_on_transmit_ready):
+			puzzle.transmit_ready.connect(_on_transmit_ready)
+		puzzle.call("open_puzzle")
+		return
+	_on_transmit_ready()
+
+
+func _on_transmit_ready() -> void:
 	if signal_sent or _transmitting:
 		return
 	_transmitting = true

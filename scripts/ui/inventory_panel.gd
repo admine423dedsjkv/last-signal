@@ -38,6 +38,14 @@ func toggle() -> void:
 	if _root.visible:
 		close()
 	else:
+		# Never open over a fullscreen puzzle / destiny board: the
+		# backpack (layer 90) would sit hidden under the puzzle
+		# (layer 95) while pausing the tree, freezing the puzzle
+		# keys (playtest 2027-01-02). Esc closes the puzzle first.
+		for panel in get_tree().get_nodes_in_group("modal_panel"):
+			if panel != _root and panel is CanvasItem \
+					and (panel as CanvasItem).visible:
+				return
 		open()
 
 
@@ -85,6 +93,9 @@ func _build() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Modal like the puzzle panels: Esc closes the backpack itself,
+	# the pause menu must not also open on the same press.
+	_root.add_to_group("modal_panel")
 	add_child(_root)
 
 	var dim := ColorRect.new()

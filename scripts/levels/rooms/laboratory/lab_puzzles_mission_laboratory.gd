@@ -203,7 +203,7 @@ func _pulse_wristband() -> void:
 func _build_panel() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "LabPuzzlePanelLayer"
-	layer.layer = 2
+	layer.layer = 95  # above HUD + inventory (90): fullscreen puzzle
 	add_child(layer)
 	_panel = LabPuzzleUI.new()
 	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)

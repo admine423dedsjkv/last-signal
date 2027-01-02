@@ -62,6 +62,30 @@ const CATALOG := {
 		"desc_fa": "دارویی که از روی نسخه ساختی و خوردی؛ تاری دید رو برطرف کرد.",
 		"icon": "res://assets/sprites/lab/storage_pill_bottle_mutadone.png",
 	},
+	"med_key": {
+		"name_fa": "کلید مغناطیسی پزشکی",
+		"short_fa": "کلید پزشکی",
+		"desc_fa": "کلید مغناطیسی بخش پزشکی؛ قفل کنسول برق نیروگاه را باز می‌کند.",
+		"icon": "res://assets/sprites/lab/keycard_auth_wall_mounted_directional_east.png",
+	},
+	"power_fuse": {
+		"name_fa": "فیوز قدرت",
+		"short_fa": "فیوز قدرت",
+		"desc_fa": "فیوز قدرت تابلو برق نیروگاه؛ میز اپتیک آزمایشگاه را روشن می‌کند.",
+		"icon": "res://assets/sprites/atlas-candidates/props/4282_silver_fuse_lightning.png",
+	},
+	"antenna_code": {
+		"name_fa": "کد آنتن",
+		"short_fa": "کد آنتن",
+		"desc_fa": "کد تنظیم آنتن از کمد خلبان؛ فرکانس مخابرات با آن تنظیم می‌شود.",
+		"icon": "res://assets/sprites/communications/antenna_control.png",
+	},
+	"signal_key": {
+		"name_fa": "کلید ارسال",
+		"short_fa": "کلید ارسال",
+		"desc_fa": "کلید ارسال سیگنال؛ کنسول ارسال کنترل مرکزی را فعال می‌کند.",
+		"icon": "res://assets/sprites/atlas-candidates/props/2679_signal_beacon.png",
+	},
 }
 
 var _items: Dictionary = {}

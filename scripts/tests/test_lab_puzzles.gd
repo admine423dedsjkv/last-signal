@@ -503,6 +503,18 @@ func _test_tracker_lock(hud: StubHUD) -> void:
 
 
 func _test_optics_flow(hud: StubHUD) -> void:
+	# Item chain (Telegram 1694): without the engine room's power
+	# fuse the optics table is a fullscreen locked page; with it,
+	# the real optics panel opens.
+	var inv: Node = root.get_node("Inventory")
+	inv.call("clear")
+	await _press_s_near(LabPuzzles.OPTICS_CELL)
+	_check(_panel().visible and str(_panel().get("mode")) == "locked",
+		"scene: optics locked without power_fuse")
+	await _press_key(KEY_ESCAPE)
+	await create_timer(0.1).timeout
+	_check(not _panel().visible, "scene: locked page closes with Esc")
+	inv.call("add", "power_fuse", 1)
 	await _press_s_near(LabPuzzles.OPTICS_CELL)
 	var panel: Control = _panel()
 	_check(panel.visible and str(panel.get("mode")) == "optics", "scene: S opens the optics panel")
