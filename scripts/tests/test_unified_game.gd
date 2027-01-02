@@ -10,7 +10,8 @@ extends SceneTree
 ##     console, clinic/lab floors+props all present in the shipped game
 ##   * entering a room shows its Persian objective banner
 ##   * Esc with a modal panel open does not open pause
-##   * transmit console interaction runs the sequence to the win screen
+##   * transmit console is gated by signal_key + the alignment
+##     puzzle, then runs the sequence to the win screen
 
 const T := preload("res://scripts/tests/test_lib.gd")
 
@@ -100,7 +101,26 @@ func run() -> void:
 	player.global_position = console.global_position + Vector2(0, 60)
 	player.velocity = Vector2.ZERO
 	await frames(3)
+	# Item chain (Telegram 1694): without signal_key the console is
+	# a locked fullscreen page and cannot win; with it, the signal
+	# alignment puzzle opens and solving it transmits.
+	var inv: Node = root.get_node("Inventory")
+	inv.call("clear")
 	level._on_interacted(console)
+	await frames(2)
+	var puzzle: Node = level.get_node("PuzzleCommandCenter")
+	t.truthy(bool(puzzle.call("is_locked")), "transmit locked without signal_key")
+	t.falsy(level.signal_sent, "no win without signal_key")
+	puzzle.call("panel").call("handle_key", KEY_ESCAPE)
+	await frames(2)
+	inv.call("add", "signal_key", 1)
+	level._on_interacted(console)
+	await frames(2)
+	t.falsy(bool(puzzle.call("is_locked")), "alignment puzzle unlocked with signal_key")
+	for code in [KEY_W, KEY_W, KEY_D, KEY_S, KEY_S, KEY_S, KEY_D,
+			KEY_W, KEY_W, KEY_W, KEY_W, KEY_ENTER, KEY_ENTER]:
+		puzzle.call("panel").call("handle_key", code)
+	await frames(2)
 	# Sequence: 3 steps x 1.6 s, then win screen.
 	var waited := 0.0
 	while waited < 8.0 and not main.get_node("WinScreen").visible:

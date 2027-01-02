@@ -187,7 +187,7 @@ func _pulse_wristband() -> void:
 func _build_panel() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "LabPuzzlePanelLayer"
-	layer.layer = 2
+	layer.layer = 95  # above HUD + inventory (90): fullscreen puzzle
 	add_child(layer)
 	_panel = LabPuzzleUI.new()
 	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -435,6 +435,27 @@ func _open_station(station: Dictionary) -> void:
 			hud.show_message(lock)
 		_play_sound("error")
 		return
+	# Item chain (Telegram 1694): in the assembled game the optics
+	# table needs the power fuse from the engine room. Without it a
+	# fullscreen locked page names the missing item and its source.
+	# (The standalone lab room copy has no gate: training mode.)
+	if kind == "optics":
+		var inv: Node = get_node_or_null("/root/Inventory")
+		if inv == null or not bool(inv.call("has", "power_fuse")):
+			_close_board()
+			_panel_open = true
+			_player.input_frozen = true
+			_player.velocity = Vector2.ZERO
+			var audio0: Node = get_tree().get_first_node_in_group("audio")
+			if audio0 != null and audio0.has_method("puzzle_panel_opened"):
+				audio0.puzzle_panel_opened()
+			var hud0: CanvasLayer = _get_hud()
+			if hud0 != null:
+				hud0.hide_prompt()
+			_s_prompt_visible = false
+			_play_sound("error")
+			_panel.open("locked", {"message": "میز اپتیک برق ندارد؛ فیوز قدرت کم است. فیوز را از تابلوی برق نیروگاه بیاور (با کلید مغناطیسی پزشکی باز می‌شود)."})
+			return
 	_close_board()
 	_panel_open = true
 	_player.input_frozen = true

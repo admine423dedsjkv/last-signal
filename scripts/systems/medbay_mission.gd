@@ -209,7 +209,7 @@ func _set_blur(level: float) -> void:
 func _build_panel() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "PuzzlePanelLayer"
-	layer.layer = 2
+	layer.layer = 95  # above HUD + inventory (90): fullscreen puzzle
 	add_child(layer)
 	_panel = PuzzleUI.new()
 	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -499,11 +499,16 @@ func _on_panel_solved(mode: String) -> void:
 		if valves_opened.size() >= MedbayPuzzles.VALVES.size():
 			_lock_medbay_doors(false)
 			stage = 2
+			# Item chain (Telegram 1694): the valves reward the
+			# magnetic medical key that opens the engine console.
+			var inv: Node = get_node_or_null("/root/Inventory")
+			if inv != null and not bool(inv.call("has", "med_key")):
+				inv.call("add", "med_key", 1)
 			_apply_objective()
 			_play_sound("fanfare")
 			var hud2: CanvasLayer = _get_hud()
 			if hud2 != null:
-				hud2.show_message("فشار یکی شد — قفل در آزاد شد! از درِ شمالی به راهرو برو.")
+				hud2.show_message("فشار یکی شد — قفل در آزاد شد و کلید مغناطیسی پزشکی را برداشتی! از درِ شمالی به راهرو برو.")
 		_close_panel()
 
 

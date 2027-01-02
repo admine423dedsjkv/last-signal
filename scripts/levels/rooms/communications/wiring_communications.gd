@@ -143,6 +143,8 @@ func _on_tower_activated(tower: Node) -> void:
 
 
 func _on_interacted(node: Node) -> void:
+	if node.has_meta("fullscreen_puzzle_station"):
+		return  # the puzzle controller opens its fullscreen panel
 	if node.get("is_transmit_console") == true:
 		_on_transmit_console()
 		return

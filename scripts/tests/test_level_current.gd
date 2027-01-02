@@ -40,14 +40,14 @@ const MAP_SCALE := 3.0
 ## Per room: does the launcher add a HUD / AudioManager, and how many
 ## interactables the room wires in standalone mode (measured).
 const ROOMS := [
-	{"key": "central_corridor", "area": "راهروی مرکزی", "hud": false, "inter": 2},
+	{"key": "central_corridor", "area": "راهروی مرکزی", "hud": false, "inter": 3},
 	{"key": "laboratory", "area": "آزمایشگاه تحقیقاتی", "hud": true, "inter": 5},
 	{"key": "medical_wing", "area": "بخش پزشکی", "hud": true, "inter": 4},
 	{"key": "command_center", "area": "کنترل مرکزی", "hud": false, "inter": 3},
-	{"key": "communications", "area": "محوطه‌ی مخابرات", "hud": false, "inter": 3},
+	{"key": "communications", "area": "محوطه‌ی مخابرات", "hud": false, "inter": 4},
 	# engine_room: 2 consoles + guide robot body + 3 robot-part pickups.
-	{"key": "engine_room", "area": "نیروگاه", "hud": false, "inter": 6},
-	{"key": "pilot_cabin", "area": "کابین خلبان", "hud": false, "inter": 2},
+	{"key": "engine_room", "area": "نیروگاه", "hud": false, "inter": 7},
+	{"key": "pilot_cabin", "area": "کابین خلبان", "hud": false, "inter": 3},
 ]
 
 var t

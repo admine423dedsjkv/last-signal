@@ -36,7 +36,7 @@ signal solved(mode: String)
 signal failed(mode: String, reason: String)
 signal closed(mode: String)
 
-const BG := Color(0.02, 0.03, 0.06, 0.92)
+const BG := Color(0.02, 0.03, 0.06, 1.0)  # opaque: fullscreen, nothing shows through
 const PANEL_BG := Color(0.05, 0.08, 0.15)
 const BORDER := Color(0.24, 0.78, 0.88)
 const RED := Color(0.84, 0.16, 0.22)
@@ -66,11 +66,47 @@ var _holding := false
 var _press_t0 := 0.0
 
 
+## Fullscreen front-facing view (director instruction, Telegram
+## 1694): the panel fills the WHOLE viewport (640x360) with an
+## opaque background on CanvasLayer 95 (above HUD and the inventory
+## panel at 90), so it never overlaps any other frame. PANEL_SIZE
+## stays the 560x330 content design size; the content is scaled up
+## and centred to fill the screen in _draw().
 func panel_rect() -> Rect2:
-	var v := get_viewport_rect().size
-	var x := maxf(0.0, (v.x - PANEL_SIZE.x) / 2.0)
-	var y := maxf(0.0, (v.y - PANEL_SIZE.y) / 2.0)
-	return Rect2(x, y, PANEL_SIZE.x, PANEL_SIZE.y)
+	return Rect2(Vector2.ZERO, get_viewport_rect().size)
+
+
+func is_fullscreen() -> bool:
+	return panel_rect().size == get_viewport_rect().size
+
+
+var _hidden_huds: Array = []
+
+
+## Hide the HUD while the puzzle owns the screen; restored on close.
+func _hide_hud() -> void:
+	_hidden_huds.clear()
+	for hud in get_tree().get_nodes_in_group("hud"):
+		if hud is CanvasLayer and (hud as CanvasLayer).visible:
+			(hud as CanvasLayer).visible = false
+			_hidden_huds.append(hud)
+	# The backpack must not overlap the puzzle either.
+	var inv_panel: Node = get_node_or_null("/root/Inventory/InventoryPanel")
+	if inv_panel != null and inv_panel.has_method("is_open") and bool(inv_panel.call("is_open")):
+		inv_panel.call("close")
+
+
+func _restore_hud() -> void:
+	for hud in _hidden_huds:
+		if is_instance_valid(hud):
+			(hud as CanvasLayer).visible = true
+	_hidden_huds.clear()
+
+
+func _play(sound_name: String) -> void:
+	var audio: Node = get_tree().get_first_node_in_group("audio")
+	if audio != null and audio.has_method("play"):
+		audio.play(sound_name)
 
 
 func open(p_mode: String, p_state: Dictionary) -> void:
@@ -95,6 +131,7 @@ func open(p_mode: String, p_state: Dictionary) -> void:
 		p_state["message"] = ""
 		p_state["got"] = []
 	add_to_group("modal_panel")  # Esc closes the panel, not pause
+	_hide_hud()
 	visible = true
 	mouse_filter = MOUSE_FILTER_IGNORE
 	queue_redraw()
@@ -102,6 +139,7 @@ func open(p_mode: String, p_state: Dictionary) -> void:
 
 func close() -> void:
 	visible = false
+	_restore_hud()
 	closed.emit(mode)
 	mode = ""
 
@@ -172,14 +210,22 @@ func _draw() -> void:
 	if mode == "":
 		return
 	var f := _font()
-	var pr := panel_rect()
-	draw_rect(Rect2(Vector2.ZERO, size), BG)
+	var vp := get_viewport_rect().size
+	# Opaque fullscreen background + frame at the screen edge: no
+	# world, HUD or backpack pixel shows around the puzzle.
+	draw_rect(Rect2(Vector2.ZERO, vp), BG)
+	draw_rect(Rect2(Vector2(2, 2), vp - Vector2(4, 4)), BORDER, false, 2.0)
+	# Content (560x330 design) scaled to fill the height, centred.
+	var cs := minf(vp.x / PANEL_SIZE.x, vp.y / PANEL_SIZE.y)
+	var coff := Vector2((vp.x - PANEL_SIZE.x * cs) / 2.0, (vp.y - PANEL_SIZE.y * cs) / 2.0)
+	draw_set_transform(coff, 0.0, Vector2(cs, cs))
+	var pr := Rect2(Vector2.ZERO, PANEL_SIZE)
 	draw_rect(pr, PANEL_BG)
-	draw_rect(pr, BORDER, false, 2.0)
 	var titles := {
 		"optics": "میز اپتیک — بازسازی نور",
 		"tracker": "دستگاه ردیاب — سه پرونده، یک ضربان",
 		"touchpad": "گاوصندوق نمونه‌ها — صفحه‌ی ضربان",
+		"locked": "میز اپتیک — برق ندارد",
 	}
 	draw_string(f, pr.position + Vector2(20, 30), titles.get(mode, ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.9, 0.95, 1))
 	if mode == "optics":
@@ -188,10 +234,15 @@ func _draw() -> void:
 		_draw_tracker(f, pr)
 	elif mode == "touchpad":
 		_draw_touchpad(f, pr)
+	elif mode == "locked":
+		_draw_locked(f, pr)
 	var hint := "A/D: انتخاب — Enter: تایید — Esc: بستن"
 	if mode == "touchpad":
 		hint = "Space/Enter را نگه دار و رها کن — Esc: بستن"
+	elif mode == "locked":
+		hint = "Esc: بستن"
 	draw_string(f, pr.position + Vector2(20, pr.size.y - 12), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, DIM)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _grid_pos(cell: Vector2i, pr: Rect2) -> Vector2:
@@ -331,6 +382,17 @@ func _draw_touchpad(f: Font, pr: Rect2) -> void:
 		_draw_wrapped(f, str(state.get("message", "")), pr.position.x + 20.0, pr.position.y + 296.0, 13, AMBER)
 
 
+## Item-chain gate (Telegram 1694): without the power fuse the
+## optics table is a fullscreen locked page naming exactly what is
+## missing and where it comes from — never a blind dead end.
+func _draw_locked(f: Font, pr: Rect2) -> void:
+	draw_rect(Rect2(pr.position + Vector2(150, 70), Vector2(260, 120)), _pal("metal_dark"))
+	draw_rect(Rect2(pr.position + Vector2(150, 70), Vector2(260, 120)), RED, false, 3.0)
+	draw_string(f, pr.position + Vector2(215, 140), "قفل است", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, RED)
+	_draw_wrapped(f, str(state.get("message", "")), pr.position.x + 20.0, pr.position.y + 240.0, 16, AMBER)
+	draw_string(f, pr.position + Vector2(20, 272), "فیوز قدرت را از تابلوی برق نیروگاه بیاور.", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, DIM)
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if mode == "" or not visible:
 		return
@@ -341,6 +403,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		var code: Key = k.physical_keycode
 		if code == KEY_NONE:
 			code = k.keycode
+		if mode == "locked":
+			if k.pressed and code in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+				close()
+			return
 		if mode == "touchpad":
 			match code:
 				KEY_ESCAPE:
@@ -360,10 +426,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				close()
 			KEY_LEFT, KEY_A:
+				_play("blip")
 				_sel = (_sel - 1 + _control_count()) % maxi(1, _control_count())
 				_on_select_changed()
 				queue_redraw()
 			KEY_RIGHT, KEY_D:
+				_play("blip")
 				_sel = (_sel + 1) % maxi(1, _control_count())
 				_on_select_changed()
 				queue_redraw()

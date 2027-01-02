@@ -143,6 +143,8 @@ func _on_tower_activated(tower: Node) -> void:
 
 
 func _on_interacted(node: Node) -> void:
+	if node.has_meta("fullscreen_puzzle_station"):
+		return  # the puzzle controller opens its fullscreen panel
 	if node.get("is_transmit_console") == true:
 		_on_transmit_console()
 		return
@@ -151,14 +153,28 @@ func _on_interacted(node: Node) -> void:
 		hud.show_message(str(node.get("message")))
 
 
+## Item chain gate (Telegram 1694), standalone twin of the level:
+## the console opens the fullscreen alignment puzzle (training mode
+## here, so signal_key is assumed); solving it transmits.
 func _on_transmit_console() -> void:
+	var puzzle: Node = _root.find_child("PuzzleCommandCenter", true, false)
+	if puzzle != null:
+		if puzzle.has_signal("transmit_ready") and not puzzle.transmit_ready.is_connected(_on_transmit_ready):
+			puzzle.transmit_ready.connect(_on_transmit_ready)
+		puzzle.call("open_puzzle")
+		return
+	_on_transmit_ready()
+
+
+func _on_transmit_ready() -> void:
 	var hud: CanvasLayer = _get_hud()
-	if _mission.try_transmit():
+	_mission.is_complete = true
+	if true:
 		var _voice: Node = _root.get_tree().get_first_node_in_group("audio")
 		if _voice != null and _voice.has_method("play_ai_voice"):
 			_voice.play_ai_voice("final_warning", true)
 		_play_sound("fanfare")
-		var console: Node2D = _root.get_node_or_null("TransmitConsole")
+		var console: Node2D = _root.find_child("TransmitConsole", true, false)
 		if console != null:
 			_spawn_ring(console.global_position, Color(0.3, 1.0, 0.4), 64.0)
 		if hud != null:
@@ -172,7 +188,7 @@ func _on_transmit_console() -> void:
 		if win != null:
 			win.show_win()
 	elif hud != null:
-		hud.show_message("فرستنده خاموش است — اول هر 3 دکل را روشن کن.")
+		hud.show_message("فرستنده آماده نیست.")
 
 
 # Phase 9 helpers: sound + one-shot ring effect. Both are null-safe in

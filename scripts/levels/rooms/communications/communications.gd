@@ -16,6 +16,7 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/communications/ship_map_data_communications.gd")
+const PUZZLE_SCRIPT: Script = preload("res://scripts/levels/rooms/communications/puzzle_communications.gd")
 const PATROL_SCRIPT: Script = preload("res://scripts/levels/rooms/communications/patrol_system_communications.gd")
 const PropsData := preload("res://scripts/levels/rooms/communications/comms_props_data_communications.gd")
 const ConsoleScript := preload("res://scripts/levels/rooms/communications/comms_console_communications.gd")
@@ -40,8 +41,21 @@ func _ready() -> void:
 	_build_floor()
 	_build_props()
 	_build_patrol()
+	_build_puzzle()
 	if standalone:
 		_build_doors()
+
+
+## Fullscreen puzzle (Telegram 1694): built UNCONDITIONALLY like
+## the patrol, so flatten reparents it into assembled level_01
+## exactly once and standalone play uses the same node. Standalone
+## is training mode (required item assumed); assembled enforces
+## the item chain.
+func _build_puzzle() -> void:
+	var puzzle: Node2D = PUZZLE_SCRIPT.new()
+	puzzle.name = "PuzzleCommunications"
+	puzzle.set("standalone_training", standalone)
+	add_child(puzzle)
 
 
 ## This room's own patrol robot «پارازیت» (director msg 1626: every

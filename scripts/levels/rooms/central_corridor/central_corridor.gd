@@ -16,6 +16,7 @@ extends Node2D
 ## door instances (door contract, inventory §4).
 
 const MapData := preload("res://scripts/levels/rooms/central_corridor/ship_map_data_central_corridor.gd")
+const PUZZLE_SCRIPT: Script = preload("res://scripts/levels/rooms/central_corridor/puzzle_central_corridor.gd")
 const PropsData := preload("res://scripts/levels/rooms/central_corridor/corridor_props_data_central_corridor.gd")
 const CONSOLE_SCRIPT: Script = preload("res://scripts/levels/rooms/central_corridor/corridor_console_central_corridor.gd")
 const COMBAT_SCRIPT: Script = preload("res://scripts/levels/rooms/central_corridor/combat_system_central_corridor.gd")
@@ -45,8 +46,21 @@ func _ready() -> void:
 	_build_floor()
 	_build_props()
 	_build_patrol()
+	_build_puzzle()
 	if standalone:
 		_build_doors()
+
+
+## Fullscreen puzzle (Telegram 1694): built UNCONDITIONALLY like
+## the patrol, so flatten reparents it into assembled level_01
+## exactly once and standalone play uses the same node. Standalone
+## is training mode (required item assumed); assembled enforces
+## the item chain.
+func _build_puzzle() -> void:
+	var puzzle: Node2D = PUZZLE_SCRIPT.new()
+	puzzle.name = "PuzzleCentralCorridor"
+	puzzle.set("standalone_training", standalone)
+	add_child(puzzle)
 
 
 ## Corridor patrol robot «گشت‌زن» (combat sprint): built

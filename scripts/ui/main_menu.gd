@@ -29,6 +29,13 @@ func _on_start_pressed() -> void:
 	# NEW GAME, missions 1-2: Start begins the new game — the mission
 	# controller in level_01 enables itself when this flag is set.
 	MedbayMission.new_game_enabled = true
+	# Fresh run, empty backpack: the Inventory autoload survives scene
+	# changes, so without this a second Start kept the previous run's
+	# chain items (med_key ... signal_key) and skipped every gate
+	# (playtest 2027-01-02).
+	var inv: Node = get_node_or_null("/root/Inventory")
+	if inv != null:
+		inv.call("clear")
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 

@@ -49,6 +49,7 @@ SUITES=(
 	test_unified_game
 	test_health_hud
 	test_inventory
+	test_puzzles_fullscreen
 	retired/test_retired_manifest
 )
 
